@@ -4,6 +4,7 @@
 화면은 Tauri v2(WebView2)가 그리고, 시세 받기·모델 계산·저장은 러스트(`rust/core`)가 합니다. 별도 프로그램(파이썬·Node)은 쓰지 않습니다.
 
 ## 켜기
+[릴리스](https://github.com/cassmania/swarm-quant-predictor/releases/latest)에서 `CoinPredict-windows.zip`을 받아 풀어 주세요.
 `CoinPredict.exe`와 `WebView2Loader.dll`을 같은 폴더에 두고 `CoinPredict.exe`를 더블클릭합니다. 설치는 필요 없습니다.
 윈도우 10/11에는 WebView2가 기본으로 들어 있습니다.
 
