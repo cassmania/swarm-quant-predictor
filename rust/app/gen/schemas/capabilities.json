@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"앱 창이 쓰는 기본 권한 (실시간 시세 전달용 채널·이벤트 포함)","local":true,"windows":["main"],"permissions":["core:default"]}}

@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>군집 퀀트 · 코인 5분 예측 대시보드</title>
+<style>
+:root{
+  --bg:#0b0616; --bg2:#120a22; --panel:#150c27; --panel2:#1b1031; --line:#2b1d47; --line2:#3a2860;
+  --text:#f3eefc; --muted:#b9add6; --dim:#968ab5; --accent:#a78bfa; --accent2:#c4b5fd;
+  --up:#2ee6a6; --down:#ff5c7a; --warn:#fbbf24; --cyan:#38bdf8; --orange:#fb923c; --pink:#f472b6;
+  --mono:"JetBrains Mono","Cascadia Mono",Consolas,"D2Coding",ui-monospace,monospace;
+  --sans:"Pretendard","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#2a1452 0%,transparent 60%),radial-gradient(900px 500px at 0% 10%,#1d0f3a 0%,transparent 55%),var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;min-height:100vh}
+body{padding:10px 12px 24px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.up{color:var(--up)} .down{color:var(--down)} .muted{color:var(--muted)} .dim{color:var(--dim)} .warn{color:var(--warn)}
+button,select{font-family:inherit;font-size:13px;color:var(--text);background:var(--panel2);border:1px solid var(--line2);border-radius:7px;padding:5px 10px;cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}
+button.primary{background:linear-gradient(180deg,#7c3aed,#5b21b6);border-color:#8b5cf6}
+
+/* 머리 */
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,rgba(40,22,74,.85),rgba(21,12,39,.85));backdrop-filter:blur(6px)}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:30px;height:30px;border-radius:8px;background:conic-gradient(from 200deg,#7c3aed,#38bdf8,#2ee6a6,#f472b6,#7c3aed);display:grid;place-items:center;font-weight:800;color:#0b0616;font-family:var(--mono)}
+.brand b{font-size:15px;letter-spacing:.5px}
+.brand small{display:block;color:var(--muted);font-size:11px}
+.status{display:flex;gap:14px;align-items:center;margin-left:auto;flex-wrap:wrap;font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px;background:var(--dim);box-shadow:0 0 8px currentColor}
+@keyframes blink{50%{opacity:.35}} .dot.ok.beat{animation:blink .6s ease-out 1} .dot.ok{background:var(--up);color:var(--up)} .dot.bad{background:var(--down);color:var(--down)} .dot.mid{background:var(--warn);color:var(--warn)}
+.ctrls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ctrls label{color:var(--muted);font-size:11px}
+.banner{margin-top:8px;padding:8px 12px;border-radius:10px;border:1px solid #6b4b16;background:#2a1d08;color:#fde68a;display:none}
+
+/* 코인 카드 */
+.coins{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;margin:10px 0}
+.coin{position:relative;border:1px solid var(--line);border-radius:12px;padding:10px 12px 14px;background:var(--panel);cursor:pointer;transition:.15s;overflow:hidden}
+.coin:hover{border-color:var(--line2)}
+.coin.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset,0 0 24px rgba(167,139,250,.18)}
+.coin .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.coin .sym{font-weight:700;font-size:14px}
+.coin .px{font-size:20px;font-weight:700}
+.coin .krw{font-size:11px;color:var(--muted)}
+.coin .kv{display:flex;gap:12px;margin-top:6px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.coin .kv b{color:var(--text);font-weight:600}
+.coin .pbar{height:4px;border-radius:2px;background:#2a1d44;margin-top:8px;overflow:hidden;position:relative}
+.coin .pbar i{position:absolute;top:0;bottom:0;left:50%;background:var(--up)}
+.coin .pbar:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#fff6}
+.badge{display:inline-block;padding:1px 7px;border-radius:20px;font-size:10.5px;border:1px solid var(--line2);color:var(--accent2);background:#1f1238}
+.badge.up{color:var(--up);border-color:#1d6b55;background:#0b2a22}
+.badge.down{color:var(--down);border-color:#7a2a3c;background:#2d0f18}
+.badge.flat{color:var(--warn);border-color:#6b5316;background:#2a2108}
+
+/* 판 */
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:10px}
+.panel{border:1px solid var(--line);border-radius:12px;background:linear-gradient(180deg,var(--panel),var(--bg2));padding:10px 12px;min-width:0;position:relative}
+.ph{display:flex;align-items:baseline;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.ph h3{margin:0;font-size:14px;letter-spacing:1.2px;color:var(--accent2);font-weight:700}
+.ph .sub{color:var(--dim);font-size:12px}
+.ph .right{margin-left:auto;color:var(--muted);font-size:11px}
+.s8{grid-column:span 8}.s7{grid-column:span 7}.s6{grid-column:span 6}.s5{grid-column:span 5}.s4{grid-column:span 4}.s3{grid-column:span 3}.s12{grid-column:span 12}
+canvas{display:block;width:100%}
+.cwrap{position:relative}
+.zbar{position:absolute;left:8px;top:4px;display:flex;gap:4px;align-items:center;opacity:.55;transition:opacity .15s;pointer-events:none}
+.cwrap:hover .zbar{opacity:1}
+.zbar button{pointer-events:auto;padding:1px 8px;font-size:12px;line-height:18px;border-radius:6px;background:#1a1030cc}
+.zbar .zlive{background:#3b1d7acc;border-color:#8b5cf6;color:#e9d5ff}
+.zbar .zhint{font-size:10.5px;color:var(--dim);background:#0b0616aa;padding:1px 6px;border-radius:5px}
+@media (max-width:700px){.zbar .zhint{display:none}}
+.aibox{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;background:#110a20}
+.aibox.on{border-color:#7c3aed;box-shadow:0 0 0 1px #7c3aed55 inset}
+button.ai{font-weight:700;padding:6px 14px}
+button.ai.stop{background:#3a1020;border-color:#7a2a3c;color:var(--down)}
+.aistate{font-size:12px}
+.aistate .dotp{display:inline-block;width:8px;height:8px;border-radius:50%;background:#555;margin-right:5px;vertical-align:middle}
+.aibox.on .aistate .dotp{background:var(--up);animation:blink 1.2s infinite}
+.ailog{max-height:220px;overflow:auto;font-size:12px;margin-top:6px}
+.ailog div{padding:4px 2px;border-bottom:1px solid #1d1433}
+.ailog time{color:var(--dim);font-family:var(--mono);margin-right:6px}
+.aiadv summary{cursor:pointer;color:var(--muted);font-size:12px;margin-top:6px}
+#cvPrice{height:430px}
+#cvGraph{height:420px}
+#cvRounds{height:130px}
+#cvMC{height:270px}
+#cvGarch,#cvHmm{height:190px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:16px;height:4px;margin-right:4px;vertical-align:middle;border-radius:2px}
+
+/* 리포트 */
+.bigp{display:flex;align-items:flex-end;gap:12px}
+.bigp .v{font-size:46px;font-weight:800;line-height:1;font-family:var(--mono)}
+.bigp .lab{color:var(--muted);font-size:11px;line-height:1.5}
+.cibar{position:relative;height:16px;margin:10px 0 4px;border-radius:8px;background:linear-gradient(90deg,#3a1020,#1e1533 48%,#1e1533 52%,#0b3326)}
+.cibar .rng{position:absolute;top:3px;bottom:3px;border-radius:5px;background:rgba(196,181,253,.35);border:1px solid var(--accent2)}
+.cibar .pt{position:absolute;top:-3px;bottom:-3px;width:3px;border-radius:2px;background:#fff;box-shadow:0 0 8px #fff}
+.cibar .mid{position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:#fff8}
+.cilab{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
+.kvgrid{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12px;margin-top:8px}
+.kvgrid div:nth-child(odd){color:var(--muted)}
+.decision{margin-top:8px;padding:8px 10px;border-radius:9px;border:1px solid var(--line2);background:#1a1030;font-size:12.5px}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+th{color:var(--muted);font-weight:600;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td{padding:4px 6px;text-align:right;border-bottom:1px solid #20153a;font-family:var(--mono)}
+td.name{font-family:var(--sans)}
+.wbar{display:inline-block;height:6px;border-radius:3px;background:var(--accent);vertical-align:middle;margin-left:4px}
+.fv{margin-top:10px;padding:8px 10px;border-radius:9px;background:#120a22;border:1px dashed var(--line2)}
+.fv .t{display:flex;justify-content:space-between;align-items:baseline}
+.fv .n{font-size:24px;font-weight:800;font-family:var(--mono)}
+
+/* 군집 */
+.gwrap{position:relative}
+.node-card{position:absolute;right:8px;top:8px;width:250px;padding:10px;border-radius:10px;background:rgba(18,10,34,.94);border:1px solid var(--line2);font-size:11.5px;display:none;pointer-events:none}
+.node-card h4{margin:0 0 6px;font-size:12.5px}
+.node-card .kvgrid{font-size:11px;margin-top:4px}
+.ent{position:absolute;left:10px;bottom:8px;font-size:10.5px;color:var(--muted);display:grid;grid-template-columns:repeat(2,auto);gap:2px 14px;background:rgba(11,6,22,.6);padding:6px 8px;border-radius:8px}
+.ent i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.steps{display:flex;gap:6px;align-items:center;margin-bottom:6px;font-size:11px;color:var(--dim)}
+.steps span{padding:2px 8px;border-radius:20px;border:1px solid var(--line)}
+.steps span.on{color:var(--accent2);border-color:var(--accent)}
+.simstat{display:flex;gap:14px;font-size:11.5px;margin:4px 0 6px;flex-wrap:wrap}
+.alog{height:228px;overflow:auto;border-top:1px solid var(--line);padding-top:6px}
+.al{display:grid;grid-template-columns:22px 1fr auto;gap:8px;padding:5px 2px;border-bottom:1px solid #1d1435;font-size:11.5px;align-items:start}
+.al .av{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:10px;font-weight:700;color:#0b0616}
+.al .h{font-weight:600}
+.al .h small{color:var(--dim);font-weight:400;margin-left:6px}
+.al .tg{display:inline-block;font-size:9.5px;padding:0 5px;border-radius:4px;margin-right:5px;background:#2a1b4a;color:var(--accent2);font-family:var(--mono)}
+.al .b{font-family:var(--mono);font-size:11px}
+
+/* 기록·콘솔 */
+.cons{height:190px;overflow:auto;font-family:var(--mono);font-size:11px;line-height:1.55;background:#0b0616;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.cons .ln span:first-child{color:var(--dim)}
+.cons .lv{display:inline-block;width:44px}
+.cons .mod{color:var(--accent2)}
+.track{max-height:230px;overflow:auto}
+details{margin-top:6px}
+summary{cursor:pointer;color:var(--accent2)}
+.about{font-size:12px;line-height:1.7;color:#d9d0ee}
+.about b{color:var(--accent2)}
+footer{margin-top:12px;color:var(--dim);font-size:11px;text-align:center;line-height:1.7}
+.tip{position:fixed;pointer-events:none;z-index:9;background:rgba(18,10,34,.95);border:1px solid var(--line2);border-radius:8px;padding:6px 8px;font-size:11px;font-family:var(--mono);display:none;white-space:pre}
+
+
+/* 봉 단위·검색 */
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.tfs{display:flex;gap:4px;flex-wrap:wrap}
+.tfs button{padding:5px 11px;border-radius:20px}
+.tfs button.on{background:linear-gradient(180deg,#7c3aed,#5b21b6);border-color:#a78bfa;color:#fff;font-weight:700}
+.search{position:relative;flex:1;min-width:220px;max-width:420px}
+input{font-family:inherit;font-size:12.5px;color:var(--text);background:#0f0820;border:1px solid var(--line2);border-radius:7px;padding:6px 10px;outline:none}
+input:focus{border-color:var(--accent)}
+.search input{width:100%}
+.slist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;max-height:360px;overflow:auto;background:#140b26;border:1px solid var(--line2);border-radius:10px;display:none;box-shadow:0 10px 30px #0008}
+.slist .it{display:grid;grid-template-columns:26px 1fr auto auto;gap:8px;align-items:center;padding:6px 10px;cursor:pointer;border-bottom:1px solid #20153a;font-size:12px}
+.slist .it:hover,.slist .it.hl{background:#24154a}
+.slist .msg{padding:10px;color:var(--muted);font-size:12px}
+.star{background:none;border:none;padding:0 2px;font-size:16px;line-height:1;color:#5b4b7c;cursor:pointer}
+.star.on{color:#fbbf24}
+.coin .star{position:absolute;right:8px;bottom:6px}
+.coin .tag{font-size:10px;padding:0 6px;border-radius:10px;margin-left:4px;border:1px solid var(--line2)}
+/* 모의 투자 */
+.pprow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0;font-size:12px}
+.pprow input[type=text]{width:120px;text-align:right;font-family:var(--mono)}
+.pprow label{display:flex;gap:4px;align-items:center;color:var(--muted)}
+button.buy{background:#0b3326;border-color:#1d6b55;color:var(--up);font-weight:700}
+button.sell{background:#3a1020;border-color:#7a2a3c;color:var(--down);font-weight:700}
+.ppstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;margin:6px 0}
+.ppstats div{min-width:0;overflow:hidden;background:#120a22;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.ppstats small{display:block;color:var(--dim);font-family:var(--sans);font-size:10.5px}
+.ppstats b{font-size:15px}
+#cvEq{height:150px}
+#cvAcc{height:280px}
+#cvBt{height:150px}
+.prog{height:6px;border-radius:3px;background:#2a1d44;overflow:hidden;flex:1;min-width:80px}
+.prog i{display:block;height:100%;width:0;background:var(--accent)}
+.hist{max-height:420px;overflow:auto}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tscroll td,.tscroll th,.hist td,.hist th{white-space:nowrap}
+@media (max-width:1180px){.s8,.s7,.s6,.s5,.s4,.s3{grid-column:span 12}.coins{grid-template-columns:1fr}}
+@media (max-width:1500px) and (min-width:1181px){.s3{grid-column:span 6}.mcw{grid-column:span 12}}
+
+/* 쉬운 설명 */
+.easy{font-size:13px;color:var(--muted);line-height:1.55;margin:0 0 8px;padding:6px 10px;border-left:3px solid var(--accent);background:#1a1030;border-radius:0 7px 7px 0}
+.easy b{color:var(--text)}
+.help{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;border:1px solid var(--accent);font-size:11px;color:var(--accent2);cursor:help;margin-left:5px;font-weight:700;letter-spacing:0;vertical-align:1px;font-family:var(--sans)}
+.verdict{font-size:19px;font-weight:800;line-height:1.35;margin:10px 0 6px;padding:10px 12px;border-radius:10px;border:1px solid var(--line2);background:#1d1236}
+.verdict small{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-top:3px}
+.verdict.up{border-color:#2ee6a666;background:#0f2a24} .verdict.down{border-color:#ff5c7a66;background:#2c0f1c} .verdict.flat{border-color:#fbbf2466;background:#2a2210}
+.gauge{display:flex;height:9px;border-radius:5px;overflow:hidden;margin-top:7px;background:#2a1d44;position:relative}
+.gauge i{display:block;height:100%} .gauge .gu{background:var(--up)} .gauge .gd{background:var(--down)}
+.gauge:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:#fff}
+.gtxt{display:flex;justify-content:space-between;font-size:12.5px;margin-top:4px;font-weight:700}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="logo">군</div><div><b>군집 퀀트 예측기</b><small>가상 트레이더 군집 × 퀀트 모델 5종 · 코인 검색 · 5분~월봉 방향 예측 · 모의 투자 (분석 전용)</small></div></div>
+  <div class="ctrls">
+    <label>에이전트</label><select id="optAgents"><option>500</option><option>1000</option><option selected>2000</option><option>4000</option></select>
+    <label>라운드</label><select id="optRounds"><option>20</option><option selected>30</option><option>40</option></select>
+    <label>몬테카를로 경로</label><select id="optPaths"><option>1000</option><option selected>3000</option><option>10000</option></select>
+    <button id="btnRun" class="primary">다시 계산</button>
+  </div>
+  <div class="status">
+    <span><span id="srcDot" class="dot"></span><span id="srcTxt">연결 중…</span></span>
+    <span>마지막 갱신 <b class="mono" id="liveAge">—</b></span>
+    <span>응답 <b class="mono" id="latTxt">—</b></span>
+    <span>봉 마감까지 <b class="mono" id="cdTxt">—</b></span>
+    <span class="mono" id="clock">--:--:-- 한국시간</span>
+  </div>
+</header>
+<div class="bar"><div class="tfs" id="tfBar"></div>
+  <div class="search"><input id="q" placeholder="코인 검색 (예: XRP, 리플, DOGE)" autocomplete="off" spellcheck="false"><div class="slist" id="qList"></div></div>
+  <span class="dim" id="favInfo" style="font-size:11px">★ 즐겨찾기는 껐다 켜도 남아요</span></div>
+<div class="banner" id="banner"></div>
+
+<section class="coins" id="coins"></section>
+
+<main class="grid">
+  <div class="panel s8">
+    <div class="ph"><h3 id="chartTitle">가격 차트</h3><span class="sub" id="chartSub"></span><span class="right mono" id="chartInfo"></span></div>
+    <div class="easy">실제 가격이 움직인 기록이에요. <b>마우스로 끌면 과거</b>로, <b>휠로 확대·축소</b>, 더블클릭하면 최신으로 돌아와요. 보라색 점선 오른쪽은 <b>앞으로의 예측 구간</b>이에요.</div>
+    <canvas id="cvPrice"></canvas>
+    <div class="legend"><span><i style="background:#c4b5fd"></i>칼만 추세</span><span><i style="background:#38bdf8"></i>EMA9 (9봉 지수이동평균)</span><span><i style="background:#fb923c"></i>EMA21 (21봉 지수이동평균)</span><span><i style="background:#fbbf24"></i>VWAP (거래량가중평균)</span><span><i style="background:#ffffff33"></i>볼린저 밴드(20봉, 2σ)</span><span><i style="background:#a78bfa66"></i>몬테카를로 50%/90% 범위</span><span>국면 띠: <span style="color:#38bdf8">■ 횡보</span> <span style="color:#a78bfa">■ 추세</span> <span style="color:#ff5c7a">■ 패닉</span></span></div>
+  </div>
+  <div class="panel s4">
+    <div class="ph"><h3>종합 판단 (리포트 에이전트)<span class="help" title="모델 5개(칼만·GARCH·HMM·베이즈·몬테카를로)와 군집 시뮬레이션 결과를 과거 성적에 따라 가중 평균한 결론이에요.">?</span></h3><span class="sub" id="repSub">다음 봉 예측</span><span class="right" id="repTime"></span></div>
+    <div class="easy">지금 열린 봉이 <b>시작가보다 오를지 내릴지</b> 모델 5개와 가상 트레이더 군집의 의견을 합쳐 확률로 보여줘요. 50% 근처면 "모른다"는 뜻이에요.</div>
+    <div class="bigp"><div class="v" id="pBig">—</div><div class="lab"><b style="color:var(--text);font-size:13px">상승 확률</b><br>지금 열린 <span id="tfLab1">봉</span>이<br>시작가보다 높게 끝날 확률</div></div>
+    <div class="cibar"><div class="mid"></div><div class="rng" id="ciRng"></div><div class="pt" id="ciPt"></div></div>
+    <div class="cilab"><span>◀ 하락 쪽 40%</span><span id="ciTxt" class="mono">90% 구간 —</span><span>상승 쪽 60% ▶</span></div>
+    <div class="verdict flat" id="verdict">지금 판단: 계산 중…</div>
+    <div class="decision" id="decision">계산 중…</div>
+    <div class="fv"><div class="t"><span class="muted">지금 가격까지 반영한 실시간 상승 확률<span class="help" title="봉이 이미 얼마나 올랐거나 내렸는지, 남은 시간이 얼마인지까지 넣어 다시 계산한 확률이에요.">?</span></span><span class="n" id="fvP">—</span></div><div class="dim" id="fvSub" style="font-size:11px;margin-top:2px">—</div></div>
+    <table style="margin-top:10px"><thead><tr><th>모델</th><th>상승 확률</th><th>적중률<span class="help" title="학습에 안 쓴 최근 구간에서 방향을 맞힌 비율. 50%=동전 던지기">?</span></th><th>브라이어 점수<span class="help" title="확률이 얼마나 정확했는지 점수. 낮을수록 좋고, 동전 던지기 = 0.2500">?</span></th><th>가중치<span class="help" title="종합 판단에서 이 모델 의견을 얼마나 믿고 쓰는지">?</span></th></tr></thead><tbody id="mTable"></tbody></table>
+    <div class="dim" style="font-size:10.5px;margin-top:4px" id="mNote"></div>
+  </div>
+
+  <div class="panel s7">
+    <div class="ph"><h3>군집 연결망<span class="help" title="가상 트레이더마다 성향(추세추종·역추세·소음)이 있고, 연결된 이웃의 의견을 들으며 생각을 바꿔요.">?</span></h3><span class="sub">가상 트레이더 연결망 · 노드 색 = 상승(초록)/하락(빨강) 믿음 · 테두리 = 성향</span><span class="right" id="gInfo"></span></div>
+    <div class="easy">가상 투자자 수천 명이 서로 의견을 주고받는 모습이에요. <b>초록 점이 많으면 상승</b>, <b>빨강 점이 많으면 하락</b>을 믿는 사람이 많다는 뜻이에요.</div>
+    <div class="gwrap"><canvas id="cvGraph"></canvas><div class="node-card" id="nodeCard"></div>
+      <div class="ent" id="ent"></div></div>
+  </div>
+  <div class="panel s5">
+    <div class="ph"><h3>의견 시뮬레이션<span class="help" title="프리드킨–존슨 모델: 각자 처음 생각을 고집하는 정도만큼 지키면서 이웃 의견 쪽으로 조금씩 움직여요.">?</span></h3><span class="sub">프리드킨–존슨 모델: 이웃 의견을 듣고 고집만큼 지킴</span><span class="right mono" id="simRound"></span></div>
+    <div class="easy">가상 투자자들이 라운드마다 서로 설득해 의견이 어떻게 모이는지 보여줘요. 마지막 라운드의 상승 비율이 군집의 결론이에요.</div>
+    <div class="steps"><span class="on">신호 읽기</span>→<span class="on">초기 의견</span>→<span class="on" id="stSim">설득 라운드</span>→<span class="on">합의 확률</span></div>
+    <div class="simstat mono" id="simStat"></div>
+    <canvas id="cvRounds"></canvas>
+    <div class="alog" id="alog"></div>
+  </div>
+
+  <div class="panel s6 mcw">
+    <div class="ph"><h3>몬테카를로 시뮬레이션<span class="help" title="변동성(GARCH)과 시장 국면(HMM)을 반영해 무작위로 가격 경로를 많이 만들어 분포를 봐요.">?</span></h3><span class="sub" id="mcSub">GARCH 변동성 + HMM 국면 전환 + 실제 흔들림 다시뽑기 · 앞으로 24봉 가격 경로</span><span class="right mono" id="mcInfo"></span></div>
+    <div class="easy">앞으로 가격이 갈 수 있는 길을 수천 번 무작위로 그려본 결과예요. <b>가운데 진한 선</b>이 가장 흔한 길, 띠가 넓을수록 불확실해요.</div>
+    <canvas id="cvMC"></canvas>
+    <div class="simstat mono" id="mcStat"></div>
+  </div>
+  <div class="panel s3">
+    <div class="ph"><h3>GARCH(1,1) 변동성<span class="help" title="큰 변동 뒤에는 큰 변동이 몰려 오는 성질을 이용한 변동성 예측 모델이에요. σ(시그마)=흔들림의 표준 크기.">?</span></h3><span class="sub">다음 봉 흔들림 크기 예측</span><span class="right mono" id="gaInfo"></span></div>
+    <div class="easy">다음 봉에서 가격이 <b>얼마나 크게 흔들릴지</b> 예측해요. 값이 클수록 위험하고, 손절 폭도 넓어져요.</div>
+    <canvas id="cvGarch"></canvas>
+    <div class="simstat mono" id="gaStat"></div>
+  </div>
+  <div class="panel s3">
+    <div class="ph"><h3>HMM 국면 (은닉 마르코프)<span class="help" title="눈에 안 보이는 시장 상태 3가지를 수익률 패턴으로 추정하는 은닉 마르코프 모델이에요.">?</span></h3><span class="sub">횡보 · 추세 · 패닉</span><span class="right mono" id="hmInfo"></span></div>
+    <div class="easy">지금 시장이 <b>횡보(조용함) · 추세(한쪽으로 감) · 패닉(크게 출렁임)</b> 중 어디에 가까운지 확률로 보여줘요.</div>
+    <canvas id="cvHmm"></canvas>
+    <div id="hmTable"></div>
+  </div>
+
+  <div class="panel s7">
+    <div class="ph"><h3>모의 투자 (가상 자금)</h3><span class="sub">진짜 주문 없음 · 거래소 계정 연결 없음 · 수수료 0.05% 반영</span><span class="right mono" id="ppInfo"></span></div>
+    <div class="easy"><b>진짜 돈이 아닌 가상 자금</b>으로 연습해요. <b>▶ AI 자동 투자 실행</b>을 누르면 AI가 예측을 보고 스스로 사고팔아요. 손익은 수수료를 이미 뺀 값이에요.</div>
+    <div id="ppSetup">
+      <div class="pprow">시작 금액(달러) <input type="text" id="ppAmt" value="1,000,000" inputmode="numeric"> <button id="ppStart" class="primary">모의 투자 시작</button></div>
+      <div class="pprow">
+        <button class="amt" data-v="10000">1만</button><button class="amt" data-v="100000">10만</button><button class="amt" data-v="1000000">100만</button><button class="amt" data-v="10000000">1000만</button>
+        <span class="dim">원하는 금액을 직접 넣거나 골라서 시작하세요. 진짜 돈이 아니에요.</span></div>
+    </div>
+    <div id="ppMain" style="display:none">
+      <div class="ppstats mono" id="ppStats"></div>
+      <canvas id="cvEq"></canvas>
+      <div class="pprow"><b id="ppSym">—</b> 증거금 <input type="text" id="ppSize" value="10,000" inputmode="numeric"> 달러
+        <select id="ppLev"><option value="1">1배</option><option value="2">2배</option><option value="3">3배</option><option value="5">5배</option><option value="10">10배</option></select>
+        <button id="ppLong" class="buy">매수 (롱)</button><button id="ppShort" class="sell">매도 (숏)</button><button id="ppClose">이 코인 청산</button></div>
+      <div class="aibox" id="aiBox">
+        <div class="pprow" style="margin:2px 0"><button id="aiRun" class="primary ai">▶ AI 자동 투자 실행</button><span class="aistate" id="aiState"><i class="dotp"></i>멈춤</span></div>
+        <div class="dim" style="font-size:11px" id="aiNote"></div>
+        <div class="tscroll"><table style="margin-top:4px"><thead><tr><th>코인</th><th>AI 판단</th><th>점수</th><th>이유</th></tr></thead><tbody id="aiView"></tbody></table></div>
+        <details class="aiadv"><summary>고급 설정 (AI 기준)</summary>
+          <div class="pprow">
+            <label>진입 기준 <select id="aiThr"><option value="0.008">공격적 (0.8%p)</option><option value="0.012" selected>보통 (1.2%p)</option><option value="0.02">신중 (2%p)</option><option value="0.03">아주 신중 (3%p)</option></select></label>
+            <label>한 번 손실 한도 자산의 <select id="aiRisk"><option>0.5</option><option selected>1</option><option>2</option><option>3</option></select>%</label>
+            <label>최대 <select id="aiLev"><option value="1">1배</option><option value="2">2배</option><option value="3" selected>3배</option><option value="5">5배</option><option value="10">10배</option></select></label>
+            <label>동시 포지션 <select id="aiMax"><option>1</option><option selected>3</option><option>5</option></select>개</label>
+            <label><input type="checkbox" id="aiValid"> 검증 통과 신호만</label>
+          </div>
+          <div class="dim" style="font-size:11px">진입 기준 = 상승 확률이 50%에서 얼마나 떨어져야 사는지. 손실 한도 = 손절선에 닿았을 때 잃는 돈이 총자산의 몇 %인지(수수료 포함).</div>
+        </details>
+        <div class="ailog" id="aiLog"></div>
+      </div>
+      <div class="tscroll"><table style="margin-top:6px"><thead><tr><th>코인</th><th>방향</th><th>수량</th><th>진입가</th><th>현재가</th><th>손익</th><th>수익률</th><th>강제 청산가</th><th>손절 / 익절</th><th></th></tr></thead><tbody id="ppPos"></tbody></table></div>
+      <div class="pprow"><button id="ppReset">초기화 (금액 다시 정하기)</button><span class="dim" id="ppNote"></span></div>
+    </div>
+  </div>
+  <div class="panel s5">
+    <div class="ph"><h3>모의 거래 내역</h3><span class="right mono" id="ppHistInfo"></span></div>
+    <div class="easy">끝난 거래 목록이에요. 손익은 <b>수수료를 뺀 실제 결과</b>예요.</div>
+    <div class="hist"><table><thead><tr><th>청산 시각</th><th>코인</th><th>방향</th><th>진입 → 청산</th><th>손익 (수수료 뺀 값)</th><th>사유</th></tr></thead><tbody id="ppHist"></tbody></table></div>
+  </div>
+
+  <div class="panel s7">
+    <div class="ph"><h3>예측 vs 실제 차트</h3><span class="sub">왼쪽 캔들 = 실제로 움직인 가격 · 오른쪽 노란 표시 = 그 봉이 시작될 때 낸 예측</span>
+      <span class="right"><select id="accView"><option value="arrow">캔들 + 예측 표시</option><option value="line">선으로 겹쳐 보기</option></select> <select id="accSrc"><option value="bt">백테스트</option><option value="live">실시간 기록</option></select></span></div>
+    <div class="easy">봉마다 <b>왼쪽 캔들 = 실제 가격</b>, <b>오른쪽 노란 화살표 = 그 봉이 시작될 때 한 예측</b>이에요. 아래 막대가 <b>초록이면 방향 맞힘, 빨강이면 틀림</b>. 캔들에 마우스를 올리면 예측값·실제값·오차가 나와요.</div>
+    <canvas id="cvAcc"></canvas>
+    <div class="legend" id="accLegend"></div>
+    <div class="legend"><span id="accInfo" class="mono"></span></div>
+    <div class="pprow" style="margin-top:10px"><b>백테스트</b> 지난
+      <select id="btN"><option>30</option><option selected>60</option><option>120</option><option>200</option></select>봉을 하나씩 다시 예측
+      <label>매매 기준 <select id="btThr"><option>0.51</option><option selected>0.52</option><option>0.53</option><option>0.55</option></select></label>
+      <button id="btRun" class="primary">백테스트 실행</button><button id="btStop" disabled>멈춤</button>
+      <div class="prog"><i id="btBar"></i></div><span class="mono dim" id="btProg"></span></div>
+    <div class="simstat mono" id="btStat"></div>
+    <canvas id="cvBt"></canvas>
+  </div>
+  <div class="panel s5">
+    <div class="ph"><h3>봉 단위별 정확도</h3><span class="sub">예측과 실제 종가 비교</span>
+      <span class="right"><select id="accScope"><option value="sel">선택한 코인</option><option value="all">모든 코인</option></select></span></div>
+    <div class="easy">봉 단위(5분·1시간·일봉…)마다 예측이 얼마나 맞았는지 모아본 표예요. <b>방향 적중 50%</b>면 동전 던지기와 같은 수준이에요.</div>
+    <div class="tscroll"><table><thead><tr><th>봉</th><th title="실시간으로 기록해 결과가 나온 예측 수">실시간 수</th><th>방향 적중</th><th title="예측 중앙값과 실제 종가의 평균 차이">평균 오차</th><th title="실제 종가가 예측 90% 범위 안에 든 비율 (90%에 가까울수록 좋음)">90% 범위 적중</th><th title="낮을수록 좋음. 동전 던지기 0.25">브라이어</th><th>백테스트 적중</th><th>백테스트 오차</th></tr></thead><tbody id="accTable"></tbody></table></div>
+    <div class="dim" style="font-size:10.5px;margin-top:6px" id="accNote">방향 적중 = 상승 확률이 50%보다 높으면 상승, 낮으면 하락으로 보고 맞힌 비율. 50% 근처면 동전 던지기 수준이에요.</div>
+    <div class="ph" style="margin-top:12px"><h3>최근 예측 기록</h3><span class="right mono" id="trInfo"></span></div>
+    <div class="track tscroll"><table><thead><tr><th>봉 시작(한국)</th><th>코인</th><th>봉</th><th>상승 확률</th><th>예상 종가</th><th>실제 종가</th><th>오차</th><th>결과</th></tr></thead><tbody id="trBody"></tbody></table></div>
+    <div style="margin-top:6px"><button id="btnClearTr">실시간 기록 지우기</button></div>
+  </div>
+  <div class="panel s12">
+    <div class="ph"><h3>계산 기록</h3><span class="sub">데이터 수신·모델 학습 로그</span><span class="right mono" id="cpuInfo"></span></div>
+    <div class="cons" id="cons"></div>
+  </div>
+
+  <div class="panel s12">
+    <div class="ph"><h3>작동 원리</h3><span class="sub">무엇을 계산하나요</span></div>
+    <label id="scWrap" style="display:none;margin:0 0 10px;gap:8px;align-items:center;font-size:13px;cursor:pointer"><input type="checkbox" id="scOn"> 켤 때마다 바탕화면·시작 메뉴 바로가기 맞추기 <span class="sub" id="scMsg"></span></label>
+    <details open><summary>모델 설명 펼치기/접기</summary>
+    <div class="about">
+      <p><b>데이터</b> · 바이낸스 공개 시세(고른 봉 단위로 최대 1,000개)를 받습니다. 막히면 바이낸스 미러 → OKX → 바이비트 순서로 바꾸고, 모두 안 되면 가상 데이터로 화면만 보여줍니다. 봉 단위는 5분·30분·1시간·4시간·8시간·12시간·일봉·주봉·월봉 중에서 고릅니다. API 키·로그인·지갑 연결은 쓰지 않습니다.</p>
+      <p><b>1. 칼만 필터</b> · 가격을 "숨은 추세 + 잡음"으로 보고 추세 수준과 기울기를 실시간으로 추정합니다. 다음 봉 예측 = 추세선 연장 − 지금 가격의 잡음.</p>
+      <p><b>2. GARCH(1,1)</b> · 큰 변동 뒤에 큰 변동이 몰리는 성질로 다음 봉 변동성(σ)을 예측합니다. 몬테카를로와 실시간 적정 확률의 변동성 입력으로도 씁니다.</p>
+      <p><b>3. 은닉 마르코프 모델</b> · 수익률이 세 가지 숨은 국면(횡보·추세·패닉)에서 나온다고 보고 EM 알고리즘으로 국면별 평균·변동성·전환 확률을 학습합니다.</p>
+      <p><b>4. 베이즈 추론</b> · 최근 수익률 평균을 정규-역감마 사전분포로 추정하고(오래된 값은 서서히 잊음) 다음 수익률이 양수일 사후 예측 확률을 구합니다.</p>
+      <p><b>5. 몬테카를로</b> · 위 모델로 앞으로 24봉 경로를 수천 개 만듭니다. 충격은 실제 표준화 잔차를 다시 뽑아 두꺼운 꼬리를 살립니다.</p>
+      <p><b>6. 에이전트 군집</b> · 추세추종·역추세·거래량·국면분석·퀀트·군중추종·청개구리·리스크관리 성향의 가상 트레이더 수천 명이 지표를 보고 첫 의견을 낸 뒤, 작은 세상 연결망에서 이웃 의견을 듣고 고집만큼 자기 의견을 지키며 라운드마다 바뀝니다(프리드킨–존슨 모델). 마지막 평균 믿음을 학습 구간에서 맞춘 비율로 확률로 바꿉니다.</p>
+      <p><b>합치기</b> · 마지막 240봉은 학습에 쓰지 않고 남겨 두었다가 각 모델이 실제로 얼마나 맞혔는지(표본 밖 적중률·브라이어 점수)를 잽니다. 그 성적으로 베이즈 모델 평균 가중치를 정해 최종 상승 확률 P(UP)을 냅니다. 90% 구간은 가중치를 300번 다시뽑기해서 구합니다. 표본 밖 교차검증에서 우연보다 낫다는 근거가 없으면 방향을 말하지 않고 "관망"으로 표시합니다.</p>
+      <p><b>모의 투자</b> · 직접 정한 가상 금액으로 매수(롱)·매도(숏)를 연습합니다. 자동 매매를 켜면 새 봉이 마감될 때마다 상승 확률이 기준보다 높으면 매수, 낮으면 매도합니다. 수수료 0.05%와 레버리지 강제 청산을 반영하고, 자산·손익·승률·최대 낙폭을 기록합니다. 진짜 주문은 나가지 않습니다.</p>
+      <p><b>정확도 측정</b> · 봉마다 낸 예측(상승 확률과 다음 종가의 중앙값·범위)을 봉이 끝난 뒤 실제 종가와 비교해 방향 적중률, 평균 오차, 범위 적중률, 브라이어 점수를 봉 단위별로 쌓습니다. 백테스트는 지난 봉들을 그 시점까지의 데이터만으로 하나씩 다시 예측해서 같은 점수를 냅니다.</p>
+      <p><b>실시간 적정 확률</b> · 봉이 진행되면 지금까지 오른/내린 만큼과 남은 시간을 반영해 "이 봉이 시작가보다 높게 끝날 확률"을 매초 다시 계산합니다.</p>
+      <p class="warn">짧은 봉의 방향은 거의 동전 던지기에 가깝습니다. 이 화면은 확률 모델을 공부하고 시각화하는 도구이며 투자 조언이 아닙니다. 주문·베팅·지갑 기능은 없습니다.</p>
+    </div></details>
+  </div>
+</main>
+<footer>군집 퀀트 예측기 · MiroFish의 군집 시뮬레이션 아이디어와 공개된 퀀트 모델(칼만·GARCH·HMM·몬테카를로·베이즈)을 참고해 따로 만든 분석 도구 · 시세: 거래소 공개 시세 · 확률은 예측일 뿐 결과를 보장하지 않습니다</footer>
+<div class="tip" id="tip"></div>
+<script>
+/*MODELS*/
+</script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>

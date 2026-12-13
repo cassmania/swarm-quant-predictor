@@ -1,0 +1,17 @@
+# 빌드 결과
+rust/target/
+target/
+*.exe
+*.dll
+*.zip
+*.msi
+*.pdb
+# 개인 설정·데이터
+.env
+.env.*
+*.local.json
+config.json
+node_modules/
+__pycache__/
+.DS_Store
+Thumbs.db

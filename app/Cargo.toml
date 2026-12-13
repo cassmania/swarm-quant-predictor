@@ -1,0 +1,25 @@
+[package]
+name = "swarm-quant"
+version = "1.0.0"
+edition = "2021"
+description = "군집 퀀트 예측기 - 코인 5분봉 실시간 분석"
+
+[[bin]]
+name = "CoinPredict"
+path = "src/main.rs"
+
+[dependencies]
+tao = "0.37"
+wry = "0.57"
+ureq = { version = "2", default-features = false, features = ["tls"] }
+dirs = "6"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
