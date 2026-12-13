@@ -27,6 +27,21 @@ const fmtUsd = (v, d = 2) => !isFinite(v) ? "—" : (v < 0 ? "-$" : "$") + Math.
 const gaugeH = (p) => isFinite(p) ? `<div class="gauge"><i class="gu" style="width:${(p * 100).toFixed(1)}%"></i><i class="gd" style="width:${(100 - p * 100).toFixed(1)}%"></i></div><div class="gtxt"><span class="up">상승 ${(p * 100).toFixed(1)}%</span><span class="down">하락 ${(100 - p * 100).toFixed(1)}%</span></div>` : "";
 const pct = (p, d = 1) => isFinite(p) ? (p * 100).toFixed(d) + "%" : "—";
 const sgn = (v, d = 2) => (v >= 0 ? "+" : "") + v.toFixed(d);
+/** 예측 크기: 봉 시작가(o) → 예상 종가(med) 변화(%·달러), 상승/하락 확률 차이, 크기 등급(0 아주 작음 ~ 3 큼) */
+const MAGN = ["아주 작음", "작음", "보통", "큼"];
+function predMag(o, med, p, q25, q75) {
+  const d = med - o, ch = o > 0 ? d / o : 0, gap = Math.abs(p - 0.5) * 2, sd = (q75 - q25) / 1.349;
+  const z = sd > 0 ? Math.abs(d) / sd : 0, zl = z < 0.1 ? 0 : z < 0.25 ? 1 : z < 0.5 ? 2 : 3, gl = gap < 0.04 ? 0 : gap < 0.1 ? 1 : gap < 0.2 ? 2 : 3;
+  const lv = Math.max(zl, gl), up = p > 0.5, dn = d >= 0 ? "상승" : "하락", mixed = (d >= 0) !== up;
+  const usd = usdDiff(d), pc = pctDiff(ch);
+  const txt = mixed ? `◆ 거의 제자리 예상 (가운데 예상값 ${pc}, ${usd} · 확률과 방향이 엇갈려요)` : `${d >= 0 ? "▲" : "▼"} ${pc.replace(/^[+-]/, "")} ${dn} 예상 (${usd})`;
+  return { d, ch, gap, lv, up, z, mixed, pc, name: MAGN[lv], usd, txt, gapTxt: `상승 ${(p * 100).toFixed(1)}% 대 하락 ${(100 - p * 100).toFixed(1)}% → 차이 ${(gap * 100).toFixed(1)}%p` };
+}
+/** 달러 차이: 큰 값은 쉼표, 작은 값은 유효숫자 3개 */
+function usdDiff(d) { const a = Math.abs(d); return (d >= 0 ? "+" : "-") + "$" + (a >= 1000 ? a.toLocaleString("en-US", { maximumFractionDigits: 0 }) : a >= 1 ? a.toFixed(2) : a === 0 ? "0" : a.toPrecision(3)); }
+/** % 차이: 0.01%보다 작으면 소수 셋째 자리까지 */
+function pctDiff(ch) { const a = Math.abs(ch * 100); return (ch >= 0 ? "+" : "-") + (a < 0.01 ? a.toFixed(3) : a.toFixed(2)) + "%"; }
+const magTag = (m) => `<span class="mag m${m.lv}">${m.name}</span>`;
 const kst = (t, sec) => new Date(t).toLocaleTimeString("ko-KR", { timeZone: "Asia/Seoul", hour12: false, hour: "2-digit", minute: "2-digit", ...(sec ? { second: "2-digit" } : {}) });
 const kstDate = (t) => new Date(t).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", hour12: false, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
 const kstParts = (t) => { const d = new Date(t + 9 * 3600000); return { y: d.getUTCFullYear(), mo: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes() }; };
@@ -208,6 +223,64 @@ async function loadSnapshot() {
   try { ST.snapshot = await getJSON("snapshot.json", 6000); } catch (e) { ST.snapshot = false; }
   return ST.snapshot;
 }
+/* ---------- claude.ai 웹페이지에서 Firecrawl로 시세 받기 ----------
+   claude.ai 페이지는 보안 규칙 때문에 거래소에 직접 연결할 수 없어요.
+   그래서 보는 사람의 Firecrawl 커넥터로 바이낸스 시세를 받아 와요 (한 번에 1크레딧, 지금 고른 코인·봉 단위만). */
+const FC = { mcp: null, auto: false, busy: false, cache: {}, msg: "" };
+function aggTo(k, ms) { // 5분봉 → 30분·1시간봉
+  const out = []; for (const c of k) { const t = c.t - (c.t % ms); const L = out[out.length - 1];
+    if (L && L.t === t) { L.h = Math.max(L.h, c.h); L.l = Math.min(L.l, c.l); L.c = c.c; L.v += c.v; } else out.push({ t, o: c.o, h: c.h, l: c.l, c: c.c, v: c.v }); }
+  return out;
+}
+async function fcFetch(sym, tf) {
+  const iv = tf === "8h" ? "4h" : tf;
+  const url = `https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=${iv}&limit=500`;
+  const r = await FC.mcp.callTool("Firecrawl", "firecrawl_scrape", { url, formats: ["rawHtml"], maxAge: 0 }, { cache: false });
+  const texts = [], p = r && r.payload;
+  if (typeof p === "string") texts.push(p);
+  else if (p && typeof p === "object") { if (typeof p.rawHtml === "string") texts.push(p.rawHtml); if (p.data && typeof p.data.rawHtml === "string") texts.push(p.data.rawHtml); }
+  ((r && r.content) || []).forEach((b) => { if (b && b.type === "text" && typeof b.text === "string") texts.push(b.text); });
+  for (const t of texts) {
+    let s = t; try { const o = JSON.parse(t); if (o && typeof o.rawHtml === "string") s = o.rawHtml; } catch (e) {}
+    const a = s.indexOf("[["), b = s.lastIndexOf("]]"); if (a < 0 || b < a) continue;
+    let j; try { j = JSON.parse(s.slice(a, b + 2)); } catch (e) { continue; }
+    if (!Array.isArray(j)) continue;
+    let k = binParse(j).filter((c) => isFinite(c.c) && c.c > 0); if (tf === "8h") k = agg8h(k);
+    if (k.length >= 70) return k;
+    throw new Error(`봉이 너무 적어요 (${k.length}개)`);
+  }
+  throw new Error("받은 내용에서 시세를 찾지 못했어요. 바이낸스에 없는 코인일 수 있어요.");
+}
+function fcErr(e) {
+  const c = e && e.code;
+  if (c === "server_not_connected" || c === "selection_required") return "Firecrawl이 연결돼 있지 않아요. claude.ai 설정 → 커넥터에서 Firecrawl을 확인해 주세요.";
+  if (c === "needs_reauth") return "Firecrawl 로그인이 풀렸어요. claude.ai 설정 → 커넥터에서 다시 연결해 주세요.";
+  if (c === "approval_required" || c === "not_in_manifest" || c === "consent_required") return "Firecrawl 사용을 허락해야 받을 수 있어요. 버튼을 다시 누르면 허락 창이 떠요.";
+  if (c === "blocked_by_policy") return "이 페이지에서는 Firecrawl을 쓸 수 없어요.";
+  if (c === "held_export") return e.message ? String(e.message) : "이 페이지에서는 커넥터를 쓸 수 없어요.";
+  if (c === "server_unavailable" || c === "upstream_error") return "Firecrawl이 잠시 응답하지 않아요. 조금 뒤 다시 눌러 주세요.";
+  if (c === "response_too_large") return "받은 내용이 너무 커요.";
+  return e && e.message ? String(e.message).slice(0, 140) : "알 수 없는 오류";
+}
+function renderFC() {
+  const w = $("fcBar"); if (!w) return;
+  w.style.display = FC.mcp ? "flex" : "none";
+  $("fcBtn").disabled = FC.busy; $("fcBtn").textContent = FC.busy ? "받는 중…" : "최신 시세 받기";
+  $("fcAuto").checked = FC.auto; $("fcMsg").textContent = FC.msg;
+}
+async function fcRefresh() {
+  if (!FC.mcp || FC.busy) return;
+  const sym = ST.sel, tf = ST.tf, bar = tfo().bar; FC.busy = true; FC.msg = `${base(sym)} ${bar} 받는 중…`; renderFC();
+  try {
+    const k = await fcFetch(sym, tf); FC.cache[sym + "|" + tf] = { k, at: now() };
+    FC.msg = `${base(sym)} ${bar} ${k.length}개 받음 · ${kst(now(), true)}`;
+    log("데이터", `Firecrawl로 ${base(sym)} ${bar} 실제 시세 ${k.length}개를 받았어요 (1크레딧)`);
+    FC.busy = false; await loadAll(true); if (paper()) { paperTick(sym); aiStep(); renderPaper(); }
+  } catch (e) {
+    FC.msg = fcErr(e); if (FC.auto) { FC.auto = false; FC.msg += " · 자동 받기를 껐어요"; }
+    log("데이터", "Firecrawl 시세 받기 실패: " + FC.msg, "주의");
+  } finally { FC.busy = false; renderFC(); }
+}
 function watchList() {
   const P = paper(); const s = new Set([ST.sel, ...ST.fav]);
   if (P) P.pos.forEach((p) => s.add(p.s));
@@ -218,11 +291,13 @@ function hashSeed(s) { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeA
 async function loadOne(sym, force) {
   const tf = ST.tf, C = coinState(sym); let k = null, mode = "", src = "", t0 = performance.now();
   try { const r = await fetchKlines(sym, tf); k = r.k; src = r.src; mode = "live"; }
-  catch (e) { if (C.mode !== "snapshot" && C.mode !== "demo" || force) log("데이터", `${base(sym)} ${tfo().bar} 실시간 시세 실패 (${e.message || e})`, "주의"); }
+  catch (e) { if (C.mode !== "snapshot" && C.mode !== "demo" && C.mode !== "fc" || force) log("데이터", `${base(sym)} ${tfo().bar} 실시간 시세 실패 (${e.message || e})`, "주의"); }
   if (tf !== ST.tf) return; // 그 사이 봉 단위가 바뀜
   if (!k) {
-    const snap = tf === "5m" ? await loadSnapshot() : false;
-    if (snap && snap[base(sym)]) { k = snap[base(sym)].map((a) => ({ t: a[0], o: a[1], h: a[2], l: a[3], c: a[4], v: a[5] })); mode = "snapshot"; src = "스냅샷"; }
+    const fc = FC.cache[sym + "|" + tf];
+    const snap = !fc && (tf === "5m" || tf === "30m" || tf === "1h") ? await loadSnapshot() : false;
+    if (fc) { k = fc.k.map((c) => ({ t: c.t, o: c.o, h: c.h, l: c.l, c: c.c, v: c.v })); mode = "fc"; src = "Firecrawl"; }
+    else if (snap && snap[base(sym)]) { k = snap[base(sym)].map((a) => ({ t: a[0], o: a[1], h: a[2], l: a[3], c: a[4], v: a[5] })); if (tf !== "5m") k = aggTo(k, tfMs(tf)); mode = "snapshot"; src = "스냅샷"; }
     else { const t = ST.tickMap[sym]; const bp = t ? t.p : (sym === "BTCUSDT" ? 48000 : sym === "ETHUSDT" ? 1480 : sym === "SOLUSDT" ? 58 : 10); k = Q.demoCandles(hashSeed(sym), bp, 1000, now(), tfMs(tf)); mode = "demo"; src = "가상 데이터"; }
   }
   if (sym === ST.sel) ST.lat = performance.now() - t0;
@@ -238,7 +313,11 @@ async function loadAll(force) {
     await loadOne(ST.sel, force); ST.dirty = true; runQueue();
     for (let i = 0; i < rest.length; i += 4) await Promise.all(rest.slice(i, i + 4).map((s) => loadOne(s, force)));
     const C = coinState(ST.sel); ST.mode = C.mode; ST.srcName = C.src;
-    if (ST.mode === "snapshot") banner(`이 화면에서는 거래소 시세를 직접 받을 수 없어서 저장해 둔 실제 바이낸스 5분봉(${ST.snapshot && ST.snapshot.savedAt ? kstDate(ST.snapshot.savedAt) + " 한국시간" : ""})으로 계산해요. 실시간으로 보려면 exe나 내려받은 HTML 파일로 여세요.`);
+    const fcC = FC.cache[ST.sel + "|" + ST.tf];
+    if (ST.mode === "fc") banner(`Firecrawl로 받은 실제 바이낸스 ${tfo().bar} 시세예요 (${fcC ? kstDate(fcC.at) + " 한국시간에 받음" : ""}). 이 페이지는 거래소에 직접 연결할 수 없어서 '최신 시세 받기'를 누를 때나 '1분마다 자동'을 켰을 때만 새로 받아요.`);
+    else if (ST.mode === "snapshot" && FC.mcp) banner(`이 페이지는 보안 규칙 때문에 거래소에 직접 연결할 수 없어요. 지금은 저장해 둔 실제 바이낸스 5분봉(${ST.snapshot && ST.snapshot.savedAt ? kstDate(ST.snapshot.savedAt) + " 한국시간까지" : ""})으로 계산해요. '최신 시세 받기'를 누르면 Firecrawl로 지금 시세를 받아 와요.`);
+    else if (ST.mode === "demo" && FC.mcp) banner(`${base(ST.sel)} ${tfo().bar}에는 저장된 시세가 없어서 가상(연습용) 데이터예요. '최신 시세 받기'를 누르면 실제 시세로 바뀌어요.`);
+    else if (ST.mode === "snapshot") banner(`이 화면에서는 거래소 시세를 직접 받을 수 없어서 저장해 둔 실제 바이낸스 5분봉(${ST.snapshot && ST.snapshot.savedAt ? kstDate(ST.snapshot.savedAt) + " 한국시간" : ""})으로 계산해요. 실시간으로 보려면 exe나 내려받은 HTML 파일로 여세요.`);
     else if (ST.mode === "demo") banner("거래소 시세를 받지 못해서 가상(연습용) 데이터로 보여주고 있어요. 인터넷 연결이나 방화벽을 확인해 주세요. 숫자는 실제 시세가 아닙니다.");
     else hideBanner();
     resolveAcc(); updateStatus();
@@ -354,6 +433,7 @@ function updateStatus() {
     else if (L.state === "retry") { cls = "bad"; txt = `실시간 끊김 · 다시 연결 중 (${ST.srcName} 15초마다 새로 받기)`; }
     else { cls = "mid"; txt = `${ST.srcName} 시세 · 실시간 연결 중`; }
   } else if (ST.mode === "snapshot") { cls = "mid"; txt = "저장된 실제 시세"; }
+  else if (ST.mode === "fc") { const f = FC.cache[ST.sel + "|" + ST.tf]; cls = "mid"; txt = `Firecrawl 실제 시세${f ? " · " + kst(f.at) + " 받음" : ""}`; }
   else if (ST.mode) txt = "가상 데이터";
   d.className = "dot " + cls; $("srcTxt").textContent = txt;
   $("latTxt").textContent = `${ST.lat.toFixed(0)}ms · 계산 ${ST.engine === "rust" ? "Rust" : "JS"}`;
@@ -535,12 +615,12 @@ function renderCoins() {
     const dec = res ? res.decision : "flat";
     const w = isFinite(p) ? Math.abs(p - 0.5) * 2 * 50 * 5 : 0;
     const hasPos = P && P.pos.some((q) => q.s === s);
-    const tag = C.mode === "demo" ? '<span class="tag warn">가상</span>' : C.mode === "snapshot" ? '<span class="tag">스냅샷</span>' : "";
+    const tag = C.mode === "demo" ? '<span class="tag warn">가상</span>' : C.mode === "snapshot" ? '<span class="tag">스냅샷</span>' : C.mode === "fc" ? '<span class="tag">Firecrawl</span>' : "";
     return `<div class="coin ${s === ST.sel ? "sel" : ""}" data-s="${esc(s)}">
       <div class="row"><span class="sym"><span style="color:${coinColor(s)}">●</span> ${esc(base(s))}/USDT <span class="dim" style="font-weight:400;font-size:11px">${esc(coinName(s))}</span>${tag}${hasPos ? '<span class="tag up">보유</span>' : ""}</span><span class="badge ${dec}">${res ? (dec === "up" ? "상승 우위" : dec === "down" ? "하락 우위" : "관망") : C.k.length ? "계산 중" : "불러오는 중"}</span></div>
       <div class="row" style="margin-top:4px"><span class="px mono">${fmtPx(px)}</span><span class="mono ${ch >= 0 ? "up" : "down"}">${isFinite(ch) ? sgn(ch * 100) + "%" : ""}<span class="dim" style="font-size:10px"> ${intr ? "24시간" : "전 봉 대비"}</span></span></div>
       <div class="krw mono">${ST.krw && isFinite(px) ? "≈ " + fmtKRW(px * ST.krw) : "&nbsp;"}</div>
-      ${gaugeH(p)}<div class="kv"><span>국면 <b style="color:${reg >= 0 ? REG[reg].c : ""}">${reg >= 0 ? REG[reg].n : "—"}</b></span><span>다음 봉 흔들림 <b class="mono">${res ? "±" + (res.sigNext / 100).toFixed(2) + "%" : "—"}</b></span><span>1년 환산 변동성 <b class="mono">${res ? annual(res.sigNext).toFixed(0) + "%" : "—"}</b></span></div>
+      ${gaugeH(p)}<div class="kv"><span>국면 <b style="color:${reg >= 0 ? REG[reg].c : ""}">${reg >= 0 ? REG[reg].n : "—"}</b></span><span>다음 봉 흔들림 <b class="mono">${res ? "±" + (res.sigNext / 100).toFixed(2) + "%" : "—"}</b></span><span>1년 환산 변동성 <b class="mono">${res ? annual(res.sigNext).toFixed(0) + "%" : "—"}</b></span>${res && res.forming && res.mc.band[0] ? (() => { const m = predMag(res.forming.o, res.mc.band[0][2], res.pEns, res.mc.band[0][1], res.mc.band[0][3]); return `<span>이번 봉 예상 <b class="mono ${m.mixed ? "warn" : m.d >= 0 ? "up" : "down"}">${m.mixed ? "◆" : m.d >= 0 ? "▲" : "▼"}${m.pc}</b>${magTag(m)}</span>`; })() : ""}</div>
       <button class="star ${fav ? "on" : ""}" data-star="${esc(s)}" title="${fav ? "즐겨찾기에서 빼기" : "즐겨찾기에 넣기"}">★</button>
     </div>`;
   }).join("");
@@ -562,7 +642,7 @@ function renderReport() {
   const e = res.met.ensemble, gap = Math.abs(p - 0.5) * 100;
   const vWhy = res.decision === "flat" ? (gap < 1.5 ? "확률 차이가 작아요. 오를지 내릴지 거의 반반이에요" : "차이는 있지만 과거 성적이 확실하지 않아 기다려요") : res.decision === "up" ? `오를 확률이 ${(p * 100).toFixed(1)}%로 조금 더 높아요` : `내릴 확률이 ${(100 - p * 100).toFixed(1)}%로 조금 더 높아요`;
   $("verdict").className = "verdict " + res.decision;
-  $("verdict").innerHTML = `지금 판단: <span class="${res.decision === "up" ? "up" : res.decision === "down" ? "down" : "warn"}">${res.decision === "up" ? "상승 우위" : res.decision === "down" ? "하락 우위" : "관망"}</span> — ${vWhy}<small>상승 ${(p * 100).toFixed(1)}% · 하락 ${(100 - p * 100).toFixed(1)}% · 투자 권유가 아니에요</small>`;
+  $("verdict").innerHTML = `지금 판단: <span class="${res.decision === "up" ? "up" : res.decision === "down" ? "down" : "warn"}">${res.decision === "up" ? "상승 우위" : res.decision === "down" ? "하락 우위" : "관망"}</span> — ${vWhy}<small>상승 ${(p * 100).toFixed(1)}% · 하락 ${(100 - p * 100).toFixed(1)}% · 투자 권유가 아니에요</small>${magLine(res, f)}`;
   $("decision").innerHTML = `<span class="muted">모델 근거: ${esc(res.why)}</span><div class="dim" style="font-size:11px;margin-top:3px">종합 교차검증 ${e.n}봉: 적중률 ${pct(e.hit)} · 브라이어 ${e.brier.toFixed(4)} (동전 던지기 0.2500) · 50%와의 차이 ${sgn((p - 0.5) * 100, 1)}%p</div>`;
   const rows = Q.MODELS.map((M) => {
     const lp = res.live[M.id], mt = res.met[M.id], w = res.weights[M.id];
@@ -571,6 +651,11 @@ function renderReport() {
   $("mTable").innerHTML = rows + `<tr><td class="name"><b>종합 (모델 가중 평균)</b></td><td class="${p > 0.5 ? "up" : "down"}"><b>${(p * 100).toFixed(1)}%</b></td><td>${pct(e.hit)}</td><td>${e.brier.toFixed(4)}</td><td>100%</td></tr>`;
   $("mNote").textContent = `적중률·브라이어 점수는 학습에 안 쓴 마지막 ${res.T}봉(${dur(res.T)})에서 잰 표본 밖 성적이에요. 군집 확률 변환 계수 k=${res.cal.k.toFixed(2)}.`;
   renderFair();
+}
+function magLine(res, f) {
+  const b = res.mc.band[0]; if (!b || !f) return "";
+  const m = predMag(f.o, b[2], res.pEns, b[1], b[3]), cur = res.mc.cur, dc = b[2] - cur;
+  return `<div class="magline"><b class="${m.mixed ? "warn" : m.d >= 0 ? "up" : "down"}">이번 봉 예상: ${m.txt}</b>${magTag(m)}<span>봉 시작가 ${fmtPx(f.o)} → 예상 종가 ${fmtPx(b[2])}${isFinite(cur) ? ` · 지금 가격(${fmtPx(cur)})보다 ${usdDiff(dc)}` : ""}</span><span>${m.gapTxt} · 크기 '${m.name}'은 ${["거의 제자리라는 뜻이에요", "조금 움직일 거라는 뜻이에요", "눈에 띄게 움직일 거라는 뜻이에요", "크게 움직일 거라는 뜻이에요"][m.lv]}</span></div>`;
 }
 function renderFair() {
   const C = selC(), fv = fair(C); if (!fv) return;
@@ -860,7 +945,7 @@ function paperMark(force) {
 }
 function openPos(s, side, margin, lev, why, auto, ext) {
   const P = paper(); if (!P) return; const C = ST.coins[s];
-  if (!C || C.mode !== "live") { ppMsg("실시간 시세를 받는 코인에서만 모의 거래를 할 수 있어요", true); return; }
+  if (!tradable(s)) { ppMsg(C && C.mode === "fc" ? "Firecrawl 시세가 3분보다 오래됐어요. '최신 시세 받기'를 누르거나 '1분마다 자동'을 켜 주세요" : "실시간 시세를 받는 코인에서만 모의 거래를 할 수 있어요", true); return; }
   const px = pxOf(s); if (!isFinite(px) || px <= 0) { ppMsg("현재가를 아직 모르겠어요", true); return; }
   margin = Math.min(margin, P.cash / (1 + lev * FEE));
   if (!(margin >= 1)) { ppMsg("현금이 부족해요", true); return; }
@@ -898,13 +983,16 @@ function paperTick(sym) {
    실행 버튼을 누르면 2초마다 즐겨찾기·선택 코인을 살펴 스스로 사고팔아요.
    판단 재료: 종합 상승 확률(모델 가중 평균), 군집(에이전트) 합의 확률, 봉 안 적정 확률, 표본 밖 적중률, 국면, 다음 봉 변동성. */
 const AI_DEF = { on: false, thr: 0.012, risk: 1, lev: 3, max: 3, valid: false };
+const levOf = (A) => Math.max(1, Math.min(125, Math.round(+A.lev) || 1));
 const AIV = {}; // 코인별 지금 판단 (화면용, 저장 안 함)
 function aiOf(P) { if (!P.ai) P.ai = { ...AI_DEF, log: [], cool: {} }; if (!P.ai.log) P.ai.log = []; if (!P.ai.cool) P.ai.cool = {}; return P.ai; }
 function aiLog(P, s, txt, kind) { const A = aiOf(P); A.log.push({ t: Date.now(), s, txt, k: kind || "" }); if (A.log.length > 300) A.log.splice(0, A.log.length - 300); }
 const pp = (x, d = 2) => (x * 100).toFixed(d) + "%";
+/** 모의 거래 가능한 시세인지: 실시간, 또는 웹 페이지에서 3분 안에 Firecrawl로 받은 실제 시세 */
+function tradable(s) { const C = ST.coins[s]; if (!C) return false; if (C.mode === "live") return true; const f = C.mode === "fc" && FC.cache[s + "|" + ST.tf]; return !!f && now() - f.at < 180000; }
 function aiSignal(s, A) {
   const C = ST.coins[s]; if (!C || !C.res) return { d: 0, score: 0, why: "계산을 기다리는 중", wait: true };
-  if (C.mode !== "live") return { d: 0, score: 0, why: "실시간 시세가 아니라서 쉬어요", wait: true };
+  if (!tradable(s)) return { d: 0, score: 0, why: C.mode === "fc" ? "Firecrawl 시세가 3분보다 오래돼서 쉬어요 ('1분마다 자동'을 켜 두면 계속 사고팔아요)" : FC.mcp ? "이 페이지에선 화면에 고른 코인만 최신 시세를 받아서, 그 코인만 사고팔아요" : "실시간 시세가 아니라서 쉬어요", wait: true };
   const res = C.res, p = res.pEns, ps = res.swarm.pSwarm, fv = fair(C), pf = fv ? fv.p : p, E = res.met.ensemble;
   const conf = Math.max(0.5, Math.min(1, 0.5 + 0.5 * (E.hit - 0.49) / 0.06)) * (E.brier > 0.2525 ? 0.7 : 1);
   const agree = Math.sign(p - 0.5) === Math.sign(ps - 0.5);
@@ -918,16 +1006,19 @@ function aiSignal(s, A) {
   else if (!d) why = `50%와 차이가 작아요(기준 ${(thr * 100).toFixed(1)}%p) · ` + why;
   return { d, score, thr, reg, sig, p, ps, pf, agree, conf, why, res, C };
 }
+/* 크기 정하기: 레버리지는 사용자가 정한 값 그대로(AI가 바꾸지 않음).
+   손절선에 닿았을 때 잃는 돈(수수료 포함)이 '한 번 손실 한도'를 절대 넘지 않게 거래 규모를 먼저 정하고,
+   증거금 = 거래 규모 ÷ 레버리지. 한 코인 증거금은 자산의 25%까지, 전체 증거금은 75%까지. */
 function aiPlan(P, A, g) {
-  const eq = equity(P), stop = Math.min(0.15, Math.max(0.0025, 1.2 * g.sig)), tp = Math.max(0.0045, 2 * g.sig, stop * 1.6);
-  const strength = Math.min(2, Math.abs(g.score) / g.thr) * 0.75, regK = g.reg === 2 ? 0.5 : 1;
-  const riskUsd = eq * A.risk / 100 * strength * regK;
-  let notional = riskUsd / (stop + 2 * FEE);
-  const cap = eq * 0.25, maxLev = Math.max(1, Math.min(A.lev, Math.floor(0.9 * 0.6 / stop)));
-  let lev = Math.max(1, Math.min(maxLev, Math.ceil(notional / cap)));
-  let margin = notional / lev; if (margin > cap) { margin = cap; notional = margin * lev; }
-  const used = P.pos.reduce((a, q) => a + q.margin, 0); margin = Math.min(margin, eq * 0.75 - used, P.cash / (1 + lev * FEE));
-  return { stop, tp, lev, margin, riskUsd };
+  const eq = equity(P), lev = levOf(A), stop = Math.min(0.15, Math.max(0.0025, 1.2 * g.sig)), tp = Math.max(0.0045, 2 * g.sig, stop * 1.6);
+  const liqD = 0.9 / lev, lossPct = stop + 2 * FEE;
+  if (stop > liqD * 0.8) return { skip: `레버리지 ${lev}배는 ${pp(liqD)}만 반대로 가도 강제 청산되는데 손절선(${pp(stop)})이 그보다 멀어 이번엔 쉬어요 (레버리지를 낮추면 들어가요)`, lev, stop, tp };
+  const k = Math.min(1, Math.abs(g.score) / g.thr * 0.75) * (g.reg === 2 ? 0.5 : 1);
+  const limitUsd = eq * A.risk / 100, want = limitUsd * k;
+  let margin = want / lossPct / lev;
+  const used = P.pos.reduce((a, q) => a + q.margin, 0), cap = Math.min(eq * 0.25, eq * 0.75 - used, P.cash / (1 + lev * FEE));
+  const capped = margin > cap; if (capped) margin = Math.max(0, cap);
+  return { stop, tp, lev, margin, eq, k, limitUsd, capped, loss: margin * lev * lossPct };
 }
 function aiStep() {
   const P = paper(); if (!P) return; const A = aiOf(P); const now = Date.now(); let changed = false;
@@ -946,11 +1037,12 @@ function aiStep() {
     // 2) 새로 들어가기
     if (!g.d || P.pos.some((q) => q.s === s && q.ai) || (A.cool[s] || 0) > now) continue;
     if (P.pos.filter((q) => q.ai).length >= A.max) { g.why = `동시 포지션 ${A.max}개가 다 차서 기다려요 · ` + g.why; continue; }
-    const L = aiPlan(P, A, g); if (!(L.margin >= 10)) { g.why = "쓸 수 있는 현금이 부족해요 · " + g.why; continue; }
+    const L = aiPlan(P, A, g); if (L.skip) { g.why = L.skip + " · " + g.why; continue; }
+    if (!(L.margin >= 10)) { g.why = "쓸 수 있는 현금이 부족해요 · " + g.why; continue; }
     const sl = px * (1 - g.d * L.stop), tp = px * (1 + g.d * L.tp);
     const why = `AI ${g.d > 0 ? "매수" : "매도"} · 점수 ${sgn(g.score * 100)}%p · 손절 ${pp(L.stop)} · 익절 ${pp(L.tp)}`;
-    const q = openPos(s, g.d, L.margin, L.lev, why, true, { ai: true, sl, tp, risk: L.stop });
-    if (q) { changed = true; aiLog(P, s, `${base(s)} ${g.d > 0 ? "매수(롱)" : "매도(숏)"} ${fmtPx(px)} · 증거금 ${fmtUsd(L.margin, 0)} × ${L.lev}배 · 손절 ${fmtPx(sl)} / 익절 ${fmtPx(tp)} · 손절 때 손실 약 ${fmtUsd(L.margin * L.lev * (L.stop + 2 * FEE), 0)} · 근거: ${g.why}`, g.d > 0 ? "buy" : "sell"); }
+    const q = openPos(s, g.d, L.margin, L.lev, why, true, { ai: true, sl, tp, risk: L.stop, loss: L.loss });
+    if (q) { changed = true; aiLog(P, s, `${base(s)} ${g.d > 0 ? "매수(롱)" : "매도(숏)"} ${fmtPx(px)} · 레버리지 ${L.lev}배(내가 정한 값) · 증거금 ${fmtUsd(L.margin, 0)} → 거래 규모 ${fmtUsd(L.margin * L.lev, 0)} · 손절 ${fmtPx(sl)} / 익절 ${fmtPx(tp)} · 손절 때 손실 ${fmtUsd(L.loss, 0)} (자산의 ${pp(L.loss / L.eq)}, 한도 ${A.risk}%${L.k < 1 ? `, 신호가 약해 한도의 ${Math.round(L.k * 100)}%만 씀` : ""}${L.capped ? ", 증거금 상한(한 코인 25%·전체 75%)에 걸려 더 작게" : ""}) · 근거: ${g.why}`, g.d > 0 ? "buy" : "sell"); }
   }
   if (changed) paperSave();
   renderAi();
@@ -958,17 +1050,25 @@ function aiStep() {
 function aiSet(on) {
   const P = paper(); if (!P) return; const A = aiOf(P); if (A.on === on) return;
   A.on = on; A.cool = {};
-  if (on) { A.since = Date.now(); aiLog(P, "", `AI 자동 투자 시작 · 즐겨찾기와 선택한 코인(${watchList().map(base).join(", ")})을 2초마다 살펴요 · 진입 기준 ${(A.thr * 100).toFixed(1)}%p · 손실 한도 ${A.risk}% · 최대 ${A.lev}배`, "on"); log("모의 투자", "AI 자동 투자 실행 (가상 자금)", "결과"); }
+  if (on) { A.since = Date.now(); aiLog(P, "", `AI 자동 투자 시작 · 즐겨찾기와 선택한 코인(${watchList().map(base).join(", ")})을 2초마다 살펴요 · 진입 기준 ${(A.thr * 100).toFixed(1)}%p · 손실 한도 ${A.risk}% · 레버리지 ${levOf(A)}배 고정(내가 정한 값)`, "on"); log("모의 투자", "AI 자동 투자 실행 (가상 자금)", "결과"); }
   else { aiLog(P, "", "AI 자동 투자 정지 · 열린 포지션은 그대로 두고 손절·익절선만 계속 지켜요", "off"); log("모의 투자", "AI 자동 투자 정지"); }
   paperSave(); if (on) aiStep(); renderPaper();
 }
-function syncAiUi() { const P = paper(); if (!P) return; const A = aiOf(P); $("aiThr").value = String(A.thr); $("aiRisk").value = String(A.risk); $("aiLev").value = String(A.lev); $("aiMax").value = String(A.max); $("aiValid").checked = !!A.valid; }
-function readAiUi() { const P = paper(); if (!P) return; const A = aiOf(P); A.thr = +$("aiThr").value; A.risk = +$("aiRisk").value; A.lev = +$("aiLev").value; A.max = +$("aiMax").value; A.valid = $("aiValid").checked; paperSave(); aiLog(P, "", `AI 기준 바꿈 · 진입 ${(A.thr * 100).toFixed(1)}%p · 손실 한도 ${A.risk}% · 최대 ${A.lev}배 · 동시 ${A.max}개${A.valid ? " · 검증 통과 신호만" : ""}`, "adj"); aiStep(); }
+function syncAiUi() { const P = paper(); if (!P) return; const A = aiOf(P); A.lev = levOf(A); $("aiThr").value = String(A.thr); $("aiRisk").value = String(A.risk); $("aiLev").value = String(A.lev); levUi(A); $("aiMax").value = String(A.max); $("aiValid").checked = !!A.valid; }
+function readAiUi() { const P = paper(); if (!P) return; const A = aiOf(P); A.thr = +$("aiThr").value; A.risk = +$("aiRisk").value; A.lev = levOf({ lev: $("aiLev").value }); $("aiLev").value = String(A.lev); levUi(A); A.max = +$("aiMax").value; A.valid = $("aiValid").checked; paperSave(); aiLog(P, "", `AI 기준 바꿈 · 진입 ${(A.thr * 100).toFixed(1)}%p · 손실 한도 ${A.risk}% · 레버리지 ${A.lev}배(새 포지션부터) · 동시 ${A.max}개${A.valid ? " · 검증 통과 신호만" : ""}`, "adj"); aiStep(); }
 ["aiThr", "aiRisk", "aiLev", "aiMax", "aiValid"].forEach((id) => $(id).addEventListener("change", readAiUi));
 $("aiRun").addEventListener("click", () => { const P = paper(); if (!P) return; aiSet(!aiOf(P).on); });
+document.querySelectorAll(".levq .lq").forEach((b) => b.addEventListener("click", () => { $("aiLev").value = b.dataset.l; readAiUi(); }));
+/** 레버리지 설명: 손실 금액은 레버리지와 상관없이 한도 안, 레버리지는 증거금 크기와 강제 청산 거리만 바꿈 */
+function levUi(A) {
+  const lev = levOf(A), P = paper(); document.querySelectorAll(".levq .lq").forEach((b) => b.classList.toggle("on", +b.dataset.l === lev));
+  const e = $("aiLevNote"); if (!e) return; const eq = P ? equity(P) : 0;
+  e.innerHTML = `AI는 <b>${lev}배</b>로만 사고팔아요(스스로 바꾸지 않아요). 한 번 손절 때 잃는 돈은 레버리지와 상관없이 자산의 <b>${A.risk}%</b>(${fmtUsd(eq * A.risk / 100, 0)}) 안이에요. 레버리지가 높으면 증거금만 줄고, ${pp(0.9 / lev, 1)}만 반대로 가도 강제 청산돼요.`;
+}
 function renderAi() {
   const P = paper(); if (!P) return; const A = aiOf(P), on = A.on;
   $("aiBox").classList.toggle("on", on);
+  levUi(A);
   const b = $("aiRun"); b.textContent = on ? "■ AI 자동 투자 정지" : "▶ AI 자동 투자 실행"; b.classList.toggle("stop", on); b.classList.toggle("primary", !on);
   const n = P.pos.filter((q) => q.ai).length, list = watchList();
   $("aiState").innerHTML = `<i class="dotp"></i>${on ? `<b class="up">실행 중</b> · ${fmtRem(Date.now() - (A.since || Date.now()))}째 · 코인 ${list.length}개 지켜봄 · AI 포지션 ${n}/${A.max}` : "멈춤 · 실행을 누르면 AI가 스스로 사고팔아요"}`;
@@ -1056,10 +1156,10 @@ function renderAcc() {
   const rows = a.filter(mine).slice(-60).reverse().map((e) => {
     const done = e.c !== undefined;
     const r = !done ? '<span class="dim">진행 중</span>' : e.r === -1 ? '<span class="dim">보합</span>' : ((e.p > 0.5) === (e.r === 1) ? '<span class="up">맞음</span>' : '<span class="down">틀림</span>') + (e.r ? ' <span class="up">▲</span>' : ' <span class="down">▼</span>');
-    const er = done ? (e.med - e.c) / e.c : NaN;
-    return `<tr><td>${labelT(e.t, e.tf)}</td><td>${esc(base(e.s))}</td><td>${TFM[e.tf] ? TFM[e.tf].n : e.tf}</td><td class="${e.p > 0.5 ? "up" : "down"}">${pct(e.p)}</td><td>${fmtPx(e.med)}</td><td>${done ? fmtPx(e.c) : "—"}</td><td>${done ? sgn(er * 100) + "%" : "—"}</td><td>${r}</td></tr>`;
+    const er = done ? (e.med - e.c) / e.c : NaN, m = predMag(e.o, e.med, e.p, e.q25, e.q75);
+    return `<tr><td>${labelT(e.t, e.tf)}</td><td>${esc(base(e.s))}</td><td>${TFM[e.tf] ? TFM[e.tf].n : e.tf}</td><td class="${e.p > 0.5 ? "up" : "down"}">${pct(e.p)}<br><small class="dim">차이 ${(Math.abs(e.p - 0.5) * 200).toFixed(1)}%p</small></td><td class="chg ${m.d >= 0 ? "up" : "down"}">${m.mixed ? "◆" : m.d >= 0 ? "▲" : "▼"} ${m.pc}${magTag(m)}<br><small>${m.usd}</small></td><td>${fmtPx(e.med)}</td><td>${done ? fmtPx(e.c) : "—"}</td><td>${done ? sgn(er * 100) + "%" : "—"}</td><td>${r}</td></tr>`;
   }).join("");
-  $("trBody").innerHTML = rows || `<tr><td colspan="8" class="dim" style="text-align:center;font-family:inherit">실시간 시세에서 봉이 하나 마감되면 예측과 실제가 여기에 쌓여요</td></tr>`;
+  $("trBody").innerHTML = rows || `<tr><td colspan="9" class="dim" style="text-align:center;font-family:inherit">실시간 시세에서 봉이 하나 마감되면 예측과 실제가 여기에 쌓여요</td></tr>`;
   drawAcc();
 }
 $("accScope").addEventListener("change", renderAcc);
@@ -1107,13 +1207,15 @@ function drawAcc() {
       g.strokeStyle = ACOL.predA(0.45); g.lineWidth = Math.max(1, bw * 0.08); g.beginPath(); g.moveTo(x2, Y(e.q95)); g.lineTo(x2, Y(e.q05)); g.stroke();
       g.strokeStyle = ACOL.predA(0.85); g.lineWidth = Math.max(1.5, bw * 0.16); g.beginPath(); g.moveTo(x2, Y(e.q75)); g.lineTo(x2, Y(e.q25)); g.stroke();
       const ym = Y(e.med), tw = Math.max(3, bw * 0.24); g.strokeStyle = ACOL.pred; g.lineWidth = 2; g.beginPath(); g.moveTo(x2 - tw, ym); g.lineTo(x2 + tw, ym); g.stroke();
-      const up = e.p > 0.5, ay = up ? Y(e.q95) - 3 : Y(e.q05) + 3, as = Math.max(3, Math.min(6, bw * 0.28));
-      g.fillStyle = ACOL.pred; g.beginPath(); if (up) { g.moveTo(x2, ay - as * 1.6); g.lineTo(x2 - as, ay); g.lineTo(x2 + as, ay); } else { g.moveTo(x2, ay + as * 1.6); g.lineTo(x2 - as, ay); g.lineTo(x2 + as, ay); } g.closePath(); g.fill();
+      const m = predMag(e.o, e.med, e.p, e.q25, e.q75), up = e.p > 0.5, ay = up ? Y(e.q95) - 3 : Y(e.q05) + 3, as = Math.max(2.5, Math.min(4 + m.lv * 2, bw * (0.18 + m.lv * 0.07)));
+      g.fillStyle = ACOL.predA(0.4 + 0.2 * m.lv); g.beginPath(); if (up) { g.moveTo(x2, ay - as * 1.6); g.lineTo(x2 - as, ay); g.lineTo(x2 + as, ay); } else { g.moveTo(x2, ay + as * 1.6); g.lineTo(x2 - as, ay); g.lineTo(x2 + as, ay); } g.closePath(); g.fill();
+      if (bw >= 34) { g.font = FONT(9.5); g.textAlign = "center"; g.textBaseline = up ? "bottom" : "top"; g.fillStyle = ACOL.pred; g.fillText(m.pc, x2, up ? ay - as * 1.6 - 2 : ay + as * 1.6 + 2); g.textAlign = "left"; }
     });
   }
   // 차트 안 범례
-  g.font = SANS(11.5, 600); g.textBaseline = "middle"; let lx = Math.max(250, w - padR - 330); const ly = 12;
-  const lg = mode === "line" ? [[ACOL.real, "━ 실제 종가"], [ACOL.pred, "┅ 예측 종가"]] : [["#2ee6a6", "▮ 실제 캔들"], [ACOL.pred, "▲▼ 예측 방향 · ━ 예측가 · │ 범위"]];
+  g.font = SANS(11.5, 600); g.textBaseline = "middle"; const ly = 12;
+  const lg = mode === "line" ? [[ACOL.real, "━ 실제 종가"], [ACOL.pred, "┅ 예측 종가"]] : [["#2ee6a6", "▮ 실제 캔들"], [ACOL.pred, "▲▼ 예측 방향(클수록 큼) · ━ 예측가 · │ 범위"]];
+  let lx = Math.max(200, w - padR - 8 - lg.reduce((a, [, t]) => a + g.measureText(t).width + 14, 0));
   lg.forEach(([c, t]) => { g.fillStyle = c; g.fillText(t, lx, ly); lx += g.measureText(t).width + 14; });
   // 맞음/틀림 막대
   const hy = top + ph + 4; pts.forEach((e, i) => { const hb = hitOf(e); if (hb == null) return; g.fillStyle = hb ? ACOL.hit : ACOL.miss; g.fillRect(X(i) - Math.max(1, bw * 0.35), hy, Math.max(2, bw * 0.7), hitH); });
@@ -1127,7 +1229,8 @@ $("cvAcc").addEventListener("mousemove", (e) => {
   const L = e.currentTarget._acc; if (!L || e.currentTarget._dragging()) return; const r = e.currentTarget.getBoundingClientRect(); const i = Math.floor((e.clientX - r.left - 4) / L.bw);
   if (i < 0 || i >= L.n) { hideTip(); return; } const p = L.pts[i];
   const real = p.r === 1 ? "올랐음" : p.r === 0 ? "내렸음" : "보합";
-  showTip(e, `${kstDate(p.t)} 한국시간 ${tfo().bar}\n[예측] 봉 시작가 ${fmtPx(p.o)}에서 ${p.p > 0.5 ? "▲ 오른다" : "▼ 내린다"} (상승 확률 ${pct(p.p)})\n[예측] 예측가 ${fmtPx(p.med)} · 90% 범위 ${fmtPx(p.q05)} – ${fmtPx(p.q95)}\n[실제] 실제 종가 ${fmtPx(p.c)} · ${real} (${sgn((p.c - p.o) / p.o * 100)}%)\n오차 ${sgn((p.med - p.c) / p.c * 100)}% · ${p.r === -1 ? "보합이라 채점 안 함" : (p.p > 0.5) === (p.r === 1) ? "방향 맞음 ✓" : "방향 틀림 ✗"} · ${p.c >= p.q05 && p.c <= p.q95 ? "90% 범위 안" : "90% 범위 밖"}`);
+  const m = predMag(p.o, p.med, p.p, p.q25, p.q75);
+  showTip(e, `${kstDate(p.t)} 한국시간 ${tfo().bar}\n[예측] 봉 시작가 ${fmtPx(p.o)}에서 ${p.p > 0.5 ? "▲ 오른다" : "▼ 내린다"}\n[예측 크기] ${m.txt} · 크기 ${m.name}\n[확률] ${m.gapTxt}\n[예측] 예측가 ${fmtPx(p.med)} · 90% 범위 ${fmtPx(p.q05)} – ${fmtPx(p.q95)}\n[실제] 실제 종가 ${fmtPx(p.c)} · ${real} (${sgn((p.c - p.o) / p.o * 100)}%)\n오차 ${sgn((p.med - p.c) / p.c * 100)}% · ${p.r === -1 ? "보합이라 채점 안 함" : (p.p > 0.5) === (p.r === 1) ? "방향 맞음 ✓" : "방향 틀림 ✗"} · ${p.c >= p.q05 && p.c <= p.q95 ? "90% 범위 안" : "90% 범위 밖"}`);
 });
 $("cvAcc").addEventListener("mouseleave", hideTip);
 panZoom($("cvAcc"), "acc", drawAcc);
@@ -1153,7 +1256,7 @@ async function runBacktest() {
   BT.running = true; BT.stop = false; $("btRun").disabled = true; $("btStop").disabled = false;
   const W = 500, opt = { agents: 300, rounds: 12, paths: 1000, horizon: 24, vwapN: vwapN(tf), lite: true };
   const out = new Array(N); let done = 0, next = 0; const t0 = performance.now();
-  log("백테스트", `${base(s)} ${tfo().bar} 지난 ${N}봉을 하나씩 다시 예측해요 (${C.mode === "live" ? "실제 시세" : C.mode === "snapshot" ? "스냅샷" : "가상 데이터"})`);
+  log("백테스트", `${base(s)} ${tfo().bar} 지난 ${N}봉을 하나씩 다시 예측해요 (${C.mode === "live" || C.mode === "fc" ? "실제 시세" : C.mode === "snapshot" ? "스냅샷" : "가상 데이터"})`);
   const job = async (j) => {
     const i = K.length - N + j, inp = K.slice(Math.max(0, i - W), i);
     const r = await ENG.analyze(inp, { ...opt, seed: (K[i - 1].t / tfMs(tf)) % 1e6 | 0 });
@@ -1237,8 +1340,14 @@ async function init() {
   setInterval(() => { if (ST.mode === "live" && !ST.wsOk) loadAll(false); }, 15000);
   setInterval(() => { if (ST.mode === "live") loadAll(false); }, 120000);
   setInterval(() => { if (ST.tick.length) loadTickers(); }, 600000);
+  if (!TAURI && window.claude && typeof window.claude.use === "function") {
+    $("fcBtn").addEventListener("click", () => fcRefresh());
+    $("fcAuto").addEventListener("change", (e) => { FC.auto = e.target.checked; if (FC.auto) fcRefresh(); else renderFC(); });
+    window.claude.use("mcp").then((m) => { if (!m) return; FC.mcp = m; renderFC(); log("데이터", "이 페이지는 거래소에 직접 연결할 수 없어서 '최신 시세 받기'(Firecrawl)로 실제 시세를 받아요"); loadAll(false); }).catch(() => {});
+    setInterval(() => { if (!FC.mcp || !FC.auto || FC.busy || document.hidden) return; const c = FC.cache[ST.sel + "|" + ST.tf]; if (!c || now() - c.at > 60000) fcRefresh(); }, 3000);
+  }
   requestAnimationFrame(drawGraph);
 }
-window.SQ = ST; ST._fn = { renderAll, renderCoins, renderReport, drawPrice, drawMC, drawGarch, drawHmm, renderSim, renderAcc, renderPaper, runBacktest, selectCoin, setTf, toggleFav, openPos, closePos, paperStart, STORE, onLive, ensureWS, liveList, aiStep, aiSet, aiSignal, vpGet, VP };
+window.SQ = ST; ST._fn = { renderAll, renderCoins, renderReport, drawPrice, drawMC, drawGarch, drawHmm, renderSim, renderAcc, renderPaper, runBacktest, selectCoin, setTf, toggleFav, openPos, closePos, paperStart, STORE, onLive, ensureWS, liveList, aiStep, aiSet, aiSignal, aiPlan, vpGet, VP };
 init();
 })();

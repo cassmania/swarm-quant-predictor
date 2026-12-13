@@ -3,6 +3,11 @@
 바이낸스 USDT 마켓 코인의 시세를 실시간으로 받아 5분봉~월봉 단위로 다음 봉의 방향을 확률로 계산하는 윈도우 앱입니다.
 화면은 Tauri v2(WebView2)가 그리고, 시세 받기·모델 계산·저장은 러스트(`rust/core`)가 합니다. 별도 프로그램(파이썬·Node)은 쓰지 않습니다.
 
+## 웹에서 보기
+설치 없이 브라우저에서: https://cassmania.github.io/swarm-quant-predictor/
+바이낸스 공개 시세(REST·웹소켓)를 브라우저가 직접 받고, 막히면 OKX·바이비트, 그것도 안 되면 저장해 둔 5분봉으로 계산합니다.
+모의 투자 기록은 그 브라우저에만 저장됩니다. 웹판 파일은 `docs/` (`python3 tools/build.py` 뒤 `dist/`를 복사).
+
 ## 켜기
 `CoinPredict.exe`와 `WebView2Loader.dll`을 같은 폴더에 두고 `CoinPredict.exe`를 더블클릭합니다. 설치는 필요 없습니다.
 윈도우 10/11에는 WebView2가 기본으로 들어 있습니다.
