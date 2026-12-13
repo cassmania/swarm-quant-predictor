@@ -9,6 +9,7 @@
 모의 투자 기록은 그 브라우저에만 저장됩니다. 웹판 파일은 `docs/` (`python3 tools/build.py` 뒤 `dist/`를 복사).
 
 ## 켜기
+[릴리스](https://github.com/cassmania/swarm-quant-predictor/releases/latest)에서 `CoinPredict-windows.zip`을 받아 풀어 주세요.
 `CoinPredict.exe`와 `WebView2Loader.dll`을 같은 폴더에 두고 `CoinPredict.exe`를 더블클릭합니다. 설치는 필요 없습니다.
 윈도우 10/11에는 WebView2가 기본으로 들어 있습니다.
 
