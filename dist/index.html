@@ -202,6 +202,62 @@ button.sell{background:#3a1020;border-color:#7a2a3c;color:var(--down);font-weigh
 .gauge i{display:block;height:100%} .gauge .gu{background:var(--up)} .gauge .gd{background:var(--down)}
 .gauge:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:#fff}
 .gtxt{display:flex;justify-content:space-between;font-size:12.5px;margin-top:4px;font-weight:700}
+.ppresume{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid #7c3aed;background:#1d1236;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:12.5px;color:#e9d5ff}
+.ppresume button{flex:none}
+.ppbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;font-size:12.5px}
+.ppbar #ppSum{margin-right:auto}
+.pptabs{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.pptabs button{border:0;border-radius:0;background:transparent;padding:4px 12px;font-size:12px}
+.pptabs button.on{background:#3b1d7a;color:#fff}
+.pptable td,.pptable th{white-space:nowrap}
+.pptable td small{display:block;color:var(--dim);font-size:10.5px}
+.pptable .acts{display:flex;gap:4px}
+.pptable .acts button{padding:2px 7px;font-size:11px}
+.pptable .acts .rev{color:var(--down)}
+.pptable tr.edit td{background:#160d2a;font-family:var(--sans)}
+.pptable tr.edit input{width:90px;text-align:right;font-family:var(--mono)}
+.side{display:inline-block;border-radius:5px;padding:1px 7px;font-size:10.5px;font-weight:700}
+.side.L{background:#0b3326;color:var(--up)}.side.S{background:#3a1020;color:var(--down)}
+.tg{position:relative;display:inline-block;width:38px;height:20px;flex:none}
+.tg input{opacity:0;width:0;height:0}
+.tg i{position:absolute;inset:0;border-radius:20px;background:#3a3050;cursor:pointer;transition:.15s}
+.tg i:before{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;border-radius:50%;background:#cbd5e1;transition:.15s}
+.tg input:checked+i{background:#7c3aed}.tg input:checked+i:before{transform:translateX(18px);background:#fff}
+.tg input:disabled+i{opacity:.4;cursor:not-allowed}
+.aicfg{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:8px}
+@media (max-width:900px){.aicfg{grid-template-columns:1fr}}
+.cfgrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #1d1433;font-size:12.5px}
+.cfgrow small{display:block;color:var(--dim);font-size:10.5px}
+.cfgv{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.cfgv input{width:110px;text-align:right;font-family:var(--mono)}
+.step{display:inline-flex;align-items:center}
+.step button{padding:2px 10px;font-size:14px;line-height:18px}
+.step input{width:64px;text-align:center;font-family:var(--mono)}
+input.wide{width:100%;accent-color:#8b5cf6}
+.cfgh{font-weight:700;color:var(--accent2);font-size:12.5px;margin:10px 0 4px}
+.rad{display:flex;align-items:center;gap:6px;font-size:12.5px;margin:4px 0;color:var(--text)}
+.rad input[type=text]{width:60px;text-align:right;font-family:var(--mono)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips span{display:inline-flex;align-items:center;gap:4px;border:1px solid #4c3a7a;background:#1d1236;border-radius:12px;padding:2px 4px 2px 9px;font-size:11.5px}
+.chips span b{font-weight:600}
+.chips span button{padding:0 5px;font-size:11px;line-height:14px;border-radius:10px}
+.tagb{font-size:11px;border:1px solid var(--line);border-radius:10px;padding:1px 8px;color:var(--muted)}
+.oform{display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;padding:6px}
+.seg button.on{background:#3b1d7a;color:#fff;font-weight:700}
+.ofield{display:flex;flex-direction:column;gap:3px;color:var(--muted);font-size:11.5px}
+.ofield small{color:var(--dim);font-size:10.5px}
+.ofield input{width:100%;box-sizing:border-box;text-align:right;font-family:var(--mono)}
+.ofield input:disabled{opacity:.6}
+.oticks{display:flex;justify-content:space-between;color:var(--dim);font-size:10.5px;margin-top:-4px}
+.orow2{display:flex;justify-content:space-between;gap:8px;font-size:11.5px}
+.obtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button.big{padding:9px;font-size:13.5px;border-radius:20px}
+.feebox{border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:11.5px;line-height:1.55}
+.wallet{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;font-size:12.5px}
+.wallet span{color:var(--muted);font-family:var(--sans)}
+.wallet b{text-align:right}
 </style>
 </head>
 <body>
@@ -283,50 +339,95 @@ button.sell{background:#3a1020;border-color:#7a2a3c;color:var(--down);font-weigh
     <div id="hmTable"></div>
   </div>
 
-  <div class="panel s7">
-    <div class="ph"><h3>모의 투자 (가상 자금)</h3><span class="sub">진짜 주문 없음 · 거래소 계정 연결 없음 · 수수료 0.05% 반영</span><span class="right mono" id="ppInfo"></span></div>
-    <div class="easy"><b>진짜 돈이 아닌 가상 자금</b>으로 연습해요. <b>▶ AI 자동 투자 실행</b>을 누르면 AI가 예측을 보고 스스로 사고팔아요. 손익은 수수료를 이미 뺀 값이에요.</div>
+  <div class="panel s12" id="ppPanel">
+    <div class="ph"><h3>모의 포지션 (가상 자금)</h3><span class="sub">진짜 주문 없음 · 거래소 키 연결 없음 · 수수료 0.04% (진입·청산 양쪽)</span><span class="right mono" id="ppInfo"></span></div>
+    <div class="easy"><b>진짜 돈이 아닌 가상 자금</b>으로 연습해요. 가격은 바이낸스 실제 시세(현물)를 쓰고, 레버리지·강제 청산은 USDT 무기한 선물처럼 계산해요. <b>페이지를 닫아도 잔고·포지션·주문·설정이 그대로 남고</b>, 다시 열면 닫혀 있던 동안의 가격으로 손절·익절·청산·지정가 체결을 따라잡아요.</div>
     <div id="ppSetup">
-      <div class="pprow">시작 금액(달러) <input type="text" id="ppAmt" value="1,000,000" inputmode="numeric"> <button id="ppStart" class="primary">모의 투자 시작</button></div>
+      <div class="pprow">시작 금액(USDT) <input type="text" id="ppAmt" value="1,000,000" inputmode="numeric"> <button id="ppStart" class="primary">모의 투자 시작</button></div>
       <div class="pprow">
-        <button class="amt" data-v="10000">1만</button><button class="amt" data-v="100000">10만</button><button class="amt" data-v="1000000">100만</button><button class="amt" data-v="10000000">1000만</button>
+        <button class="amt" data-v="10000">1만</button><button class="amt" data-v="100000">10만</button><button class="amt" data-v="1000000">100만</button><button class="amt" data-v="10000000">1000만</button><button class="amt" data-v="100000000">1억</button>
         <span class="dim">원하는 금액을 직접 넣거나 골라서 시작하세요. 진짜 돈이 아니에요.</span></div>
     </div>
     <div id="ppMain" style="display:none">
-      <div class="ppstats mono" id="ppStats"></div>
-      <canvas id="cvEq"></canvas>
-      <div class="pprow"><b id="ppSym">—</b> 증거금 <input type="text" id="ppSize" value="10,000" inputmode="numeric"> 달러
-        <select id="ppLev"><option value="1">1배</option><option value="2">2배</option><option value="3">3배</option><option value="5">5배</option><option value="10">10배</option></select>
-        <button id="ppLong" class="buy">매수 (롱)</button><button id="ppShort" class="sell">매도 (숏)</button><button id="ppClose">이 코인 청산</button></div>
-      <div class="aibox" id="aiBox">
-        <div class="pprow" style="margin:2px 0"><button id="aiRun" class="primary ai">▶ AI 자동 투자 실행</button>
-          <label class="levbox">레버리지 <input type="number" id="aiLev" min="1" max="125" step="1" value="3">배</label>
-          <span class="levq"><button class="lq" data-l="1">1</button><button class="lq" data-l="2">2</button><button class="lq" data-l="3">3</button><button class="lq" data-l="5">5</button><button class="lq" data-l="10">10</button><button class="lq" data-l="20">20</button></span>
-          <span class="aistate" id="aiState"><i class="dotp"></i>멈춤</span></div>
-        <div class="levnote" id="aiLevNote"></div>
-        <div class="dim" style="font-size:11px" id="aiNote"></div>
-        <div class="tscroll"><table style="margin-top:4px"><thead><tr><th>코인</th><th>AI 판단</th><th>점수</th><th>이유</th></tr></thead><tbody id="aiView"></tbody></table></div>
-        <details class="aiadv"><summary>고급 설정 (AI 기준)</summary>
-          <div class="pprow">
-            <label>진입 기준 <select id="aiThr"><option value="0.008">공격적 (0.8%p)</option><option value="0.012" selected>보통 (1.2%p)</option><option value="0.02">신중 (2%p)</option><option value="0.03">아주 신중 (3%p)</option></select></label>
-            <label>한 번 손실 한도 자산의 <select id="aiRisk"><option>0.5</option><option selected>1</option><option>2</option><option>3</option></select>%</label>
-            <label>동시 포지션 <select id="aiMax"><option>1</option><option selected>3</option><option>5</option></select>개</label>
-            <label><input type="checkbox" id="aiValid"> 검증 통과 신호만</label>
-          </div>
-          <div class="dim" style="font-size:11px">진입 기준 = 상승 확률이 50%에서 얼마나 떨어져야 사는지. 손실 한도 = 손절선에 닿았을 때 잃는 돈이 총자산의 몇 %인지(수수료 포함). 레버리지는 위에서 정한 값 그대로 쓰고 AI가 바꾸지 않아요. 레버리지를 올리면 증거금만 줄고, 손절 때 잃는 돈은 같아요.</div>
-        </details>
-        <div class="ailog" id="aiLog"></div>
+      <div class="ppresume" id="ppResume" style="display:none"><span id="ppResumeTxt"></span><button id="ppResumeX">확인</button></div>
+      <div class="ppbar">
+        <span class="mono" id="ppSum"></span>
+        <span class="pptabs"><button data-tab="pos" class="on">활성 <b id="tabPosN">0</b></button><button data-tab="ord">대기주문 <b id="tabOrdN">0</b></button><button data-tab="hist">거래 이력 <b id="tabHistN">0</b></button></span>
+        <button id="ppCloseAll">전체 시장가 청산</button><button id="ppRefresh">새로고침</button>
       </div>
-      <div class="tscroll"><table style="margin-top:6px"><thead><tr><th>코인</th><th>방향</th><th>수량</th><th>진입가</th><th>현재가</th><th>손익</th><th>수익률</th><th>강제 청산가</th><th>손절 / 익절</th><th></th></tr></thead><tbody id="ppPos"></tbody></table></div>
-      <div class="pprow"><button id="ppReset">초기화 (금액 다시 정하기)</button><span class="dim" id="ppNote"></span></div>
+      <div class="tscroll pptab" id="tabPos"><table class="pptable"><thead><tr><th>코인</th><th>방향</th><th>레버리지</th><th>포지션 크기</th><th>진입가</th><th>현재가</th><th>청산가</th><th>투입 마진</th><th>자동 마진</th><th>손절 / 익절</th><th>미실현 손익</th><th>액션</th></tr></thead><tbody id="ppPos"></tbody></table></div>
+      <div class="tscroll pptab" id="tabOrd" style="display:none"><table class="pptable"><thead><tr><th>주문 시각</th><th>코인</th><th>방향</th><th>지정가</th><th>현재가</th><th>수량</th><th>증거금</th><th>레버리지</th><th>옵션</th><th></th></tr></thead><tbody id="ppOrd"></tbody></table></div>
+      <div class="tscroll pptab hist" id="tabHist" style="display:none"><table class="pptable"><thead><tr><th>청산 시각</th><th>코인</th><th>방향</th><th>진입 → 청산</th><th>손익 (수수료 뺀 값)</th><th>사유</th></tr></thead><tbody id="ppHist"></tbody></table><div class="dim mono" id="ppHistInfo" style="font-size:11px;margin-top:4px"></div></div>
+      <div class="dim" id="ppNote" style="font-size:12px;min-height:16px;margin-top:4px"></div>
     </div>
   </div>
-  <div class="panel s5">
-    <div class="ph"><h3>모의 거래 내역</h3><span class="right mono" id="ppHistInfo"></span></div>
-    <div class="easy">끝난 거래 목록이에요. 손익은 <b>수수료를 뺀 실제 결과</b>예요.</div>
-    <div class="hist"><table><thead><tr><th>청산 시각</th><th>코인</th><th>방향</th><th>진입 → 청산</th><th>손익 (수수료 뺀 값)</th><th>사유</th></tr></thead><tbody id="ppHist"></tbody></table></div>
+
+  <div class="panel s8 pponly" id="aiPanel" style="display:none">
+    <div class="ph"><h3>AI 자동매매 세부 설정</h3><span class="sub">가상 자금 · 설정은 저장돼요</span></div>
+    <div class="aibox" id="aiBox">
+      <div class="pprow" style="margin:2px 0"><button id="aiRun" class="primary ai">▶ AI 자동 투자 실행</button><span class="aistate" id="aiState"><i class="dotp"></i>멈춤</span></div>
+      <div class="dim" style="font-size:11px" id="aiNote"></div>
+    </div>
+    <div class="aicfg">
+      <div class="aicol">
+        <div class="cfgrow"><span>진입 증거금 <small>한 번 들어갈 때 쓰는 돈</small></span><span class="cfgv"><input type="text" id="aiMUsd" inputmode="numeric"> USDT · <b id="aiMPctTxt">5%</b></span></div>
+        <input type="range" id="aiMPct" min="0.1" max="100" step="0.1" value="5" class="wide">
+        <div class="cfgrow"><span>레버리지 <small>AI가 이 값 그대로 써요</small></span><span class="cfgv"><select id="aiLev"></select></span></div>
+        <div class="cfgrow"><span>동일 코인 중복 진입 방지 <small>이미 포지션이 있는 코인은 더 안 사요</small></span><label class="tg"><input type="checkbox" id="aiNoDup"><i></i></label></div>
+        <div class="cfgrow"><span>실효 고정 <small>AI 포지션의 자동 마진 추가를 막아요 (직접 추가는 돼요)</small></span><label class="tg"><input type="checkbox" id="aiFixEff"><i></i></label></div>
+        <div class="cfgrow"><span>최대 포지션 수 <small>1~100</small></span><span class="step"><button data-st="aiMax" data-d="-1">−</button><input type="text" id="aiMax" inputmode="numeric"><button data-st="aiMax" data-d="1">+</button></span></div>
+        <div class="cfgrow"><span>종목별 재진입 쿨다운 <small>초 · 사고판 뒤 같은 코인을 다시 사기까지</small></span><span class="step"><button data-st="aiCd" data-d="-30">−</button><input type="text" id="aiCd" inputmode="numeric"><button data-st="aiCd" data-d="30">+</button></span></div>
+      </div>
+      <div class="aicol">
+        <div class="cfgh">익절 설정 (Take Profit)</div>
+        <label class="rad"><input type="radio" name="aiTp" value="ai"> AI 자동 계산 (신호 목표가)</label>
+        <label class="rad"><input type="radio" name="aiTp" value="pct"> 수동: 진입가 대비 + <input type="text" id="aiTpPct" inputmode="decimal"> %</label>
+        <div class="cfgh">손절 설정 (Stop Loss)</div>
+        <label class="rad"><input type="radio" name="aiSl" value="ai"> AI 자동 계산 (신호 손절가)</label>
+        <label class="rad"><input type="radio" name="aiSl" value="pct"> 수동: 진입가 대비 − <input type="text" id="aiSlPct" inputmode="decimal"> %</label>
+        <div class="dim" style="font-size:11px;margin-top:4px" id="aiTpSlNote"></div>
+        <div class="cfgh">AI가 고르는 코인 <small class="dim" id="aiCoinN"></small></div>
+        <div class="chips" id="aiCoins"></div>
+        <div class="pprow" style="margin:4px 0"><input type="text" id="aiAdd" placeholder="코인 추가 (예: PEPE)" style="width:150px;text-align:left"><button id="aiAddBtn">추가</button><button id="aiMajor">주요 20개</button><button id="aiFavs">즐겨찾기 넣기</button></div>
+      </div>
+    </div>
+    <details class="aiadv"><summary>고급 설정 (AI 진입 기준)</summary>
+      <div class="pprow">
+        <label>진입 기준 <select id="aiThr"><option value="0.008">공격적 (0.8%p)</option><option value="0.012" selected>보통 (1.2%p)</option><option value="0.02">신중 (2%p)</option><option value="0.03">아주 신중 (3%p)</option></select></label>
+        <label><input type="checkbox" id="aiValid"> 검증 통과 신호만</label>
+      </div>
+      <div class="dim" style="font-size:11px">진입 기준 = 상승 확률이 50%에서 얼마나 떨어져야 사는지. AI 포지션은 신호가 반대로 바뀌거나 3봉 동안 안 움직이면 스스로 정리하고, 수익이 손절 폭의 80%에 닿으면 손절선을 본전으로 올려요.</div>
+    </details>
+    <div class="tscroll"><table style="margin-top:6px"><thead><tr><th>코인</th><th>AI 판단</th><th>점수</th><th>이유</th></tr></thead><tbody id="aiView"></tbody></table></div>
+    <div class="ailog" id="aiLog"></div>
   </div>
 
+  <div class="panel s4 pponly" id="ordPanel" style="display:none">
+    <div class="ph"><h3>주문</h3><span class="tagb">격리</span><span class="right" id="oSym">—</span></div>
+    <div class="oform">
+      <div class="pprow" style="margin:2px 0"><select id="oLev"></select><span class="dim" style="font-size:11px">레버리지</span></div>
+      <div class="seg"><button data-ot="limit">지정가</button><button data-ot="market" class="on">시장가</button></div>
+      <div class="orow">가용 <b class="mono" id="oAvail">—</b> USDT</div>
+      <label class="ofield">수량(USDT) <small>거래 규모 = 증거금 × 레버리지</small><input type="text" id="oNot" inputmode="decimal" value="0"></label>
+      <label class="ofield">증거금(USDT)<input type="text" id="oMar" inputmode="decimal" value="1000"></label>
+      <label class="ofield">수량(계약) <small>코인 개수</small><input type="text" id="oQty" inputmode="decimal" value="0"></label>
+      <label class="ofield">가격<input type="text" id="oPx" inputmode="decimal" disabled></label>
+      <input type="range" id="oPct" min="0" max="100" step="1" value="0" class="wide">
+      <div class="oticks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+      <div class="orow2"><span>최대 롱 <b class="mono" id="oMaxL">—</b></span><span>최대 숏 <b class="mono" id="oMaxS">—</b></span></div>
+      <label class="rad"><input type="checkbox" id="oReduce"> 리듀스 온리 (가진 포지션 줄이기만)</label>
+      <label class="rad"><input type="checkbox" id="oTpsl"> TP/SL (익절·손절 같이 걸기)</label>
+      <div id="oTpslBox" style="display:none" class="pprow">익절 + <input type="text" id="oTp" inputmode="decimal" value="2" style="width:56px"> % · 손절 − <input type="text" id="oSl" inputmode="decimal" value="1" style="width:56px"> %</div>
+      <div class="obtns"><button id="oBuy" class="buy big">매수/롱</button><button id="oSell" class="sell big">매도/숏</button></div>
+      <div class="orow2 dim"><span>증거금 <b class="mono" id="oMarL">0</b></span><span>증거금 <b class="mono" id="oMarS">0</b></span></div>
+      <div class="feebox"><b>수수료율</b><br>Maker 0.04% / Taker 0.04%<br><span class="dim">진입·청산 양쪽 반영 (모의)</span></div>
+    </div>
+    <div class="ph" style="margin-top:12px"><h3>지갑</h3><span class="sub">USDT · 모의</span></div>
+    <div class="wallet mono" id="ppWallet"></div>
+    <div class="ppstats mono" id="ppStats"></div>
+    <canvas id="cvEq"></canvas>
+    <div class="pprow"><button id="ppReset">모의자금 리셋</button><span class="dim" style="font-size:11px">잔고·포지션·기록을 지우고 시작 금액을 다시 정해요</span></div>
+  </div>
   <div class="panel s7">
     <div class="ph"><h3>예측 vs 실제 차트</h3><span class="sub">왼쪽 캔들 = 실제로 움직인 가격 · 오른쪽 노란 표시 = 그 봉이 시작될 때 낸 예측</span>
       <span class="right"><select id="accView"><option value="arrow">캔들 + 예측 표시</option><option value="line">선으로 겹쳐 보기</option></select> <select id="accSrc"><option value="bt">백테스트</option><option value="live">실시간 기록</option></select></span></div>
@@ -370,7 +471,7 @@ button.sell{background:#3a1020;border-color:#7a2a3c;color:var(--down);font-weigh
       <p><b>5. 몬테카를로</b> · 위 모델로 앞으로 24봉 경로를 수천 개 만듭니다. 충격은 실제 표준화 잔차를 다시 뽑아 두꺼운 꼬리를 살립니다.</p>
       <p><b>6. 에이전트 군집</b> · 추세추종·역추세·거래량·국면분석·퀀트·군중추종·청개구리·리스크관리 성향의 가상 트레이더 수천 명이 지표를 보고 첫 의견을 낸 뒤, 작은 세상 연결망에서 이웃 의견을 듣고 고집만큼 자기 의견을 지키며 라운드마다 바뀝니다(프리드킨–존슨 모델). 마지막 평균 믿음을 학습 구간에서 맞춘 비율로 확률로 바꿉니다.</p>
       <p><b>합치기</b> · 마지막 240봉은 학습에 쓰지 않고 남겨 두었다가 각 모델이 실제로 얼마나 맞혔는지(표본 밖 적중률·브라이어 점수)를 잽니다. 그 성적으로 베이즈 모델 평균 가중치를 정해 최종 상승 확률 P(UP)을 냅니다. 90% 구간은 가중치를 300번 다시뽑기해서 구합니다. 표본 밖 교차검증에서 우연보다 낫다는 근거가 없으면 방향을 말하지 않고 "관망"으로 표시합니다.</p>
-      <p><b>모의 투자</b> · 직접 정한 가상 금액으로 매수(롱)·매도(숏)를 연습합니다. 자동 매매를 켜면 새 봉이 마감될 때마다 상승 확률이 기준보다 높으면 매수, 낮으면 매도합니다. 수수료 0.05%와 레버리지 강제 청산을 반영하고, 자산·손익·승률·최대 낙폭을 기록합니다. 진짜 주문은 나가지 않습니다.</p>
+      <p><b>모의 투자</b> · 직접 정한 가상 금액으로 매수(롱)·매도(숏)를 연습합니다. 자동 매매를 켜면 새 봉이 마감될 때마다 상승 확률이 기준보다 높으면 매수, 낮으면 매도합니다. 수수료 0.04%와 레버리지 강제 청산을 반영하고, 자산·손익·승률·최대 낙폭을 기록합니다. 진짜 주문은 나가지 않습니다.</p>
       <p><b>정확도 측정</b> · 봉마다 낸 예측(상승 확률과 다음 종가의 중앙값·범위)을 봉이 끝난 뒤 실제 종가와 비교해 방향 적중률, 평균 오차, 범위 적중률, 브라이어 점수를 봉 단위별로 쌓습니다. 백테스트는 지난 봉들을 그 시점까지의 데이터만으로 하나씩 다시 예측해서 같은 점수를 냅니다.</p>
       <p><b>실시간 적정 확률</b> · 봉이 진행되면 지금까지 오른/내린 만큼과 남은 시간을 반영해 "이 봉이 시작가보다 높게 끝날 확률"을 매초 다시 계산합니다.</p>
       <p class="warn">짧은 봉의 방향은 거의 동전 던지기에 가깝습니다. 이 화면은 확률 모델을 공부하고 시각화하는 도구이며 투자 조언이 아닙니다. 주문·베팅·지갑 기능은 없습니다.</p>
@@ -1060,7 +1161,13 @@ function aggTo(k, ms) { // 5분봉 → 30분·1시간봉
 }
 async function fcFetch(sym, tf) {
   const iv = tf === "8h" ? "4h" : tf;
-  const url = `https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=${iv}&limit=500`;
+  const j = await fcRaw(`https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=${iv}&limit=500`);
+  let k = binParse(j).filter((c) => isFinite(c.c) && c.c > 0); if (tf === "8h") k = agg8h(k);
+  if (k.length >= 70) return k;
+  throw new Error(`봉이 너무 적어요 (${k.length}개)`);
+}
+/** Firecrawl로 바이낸스 주소를 읽어 봉 배열([[...]]) 그대로 돌려줌 */
+async function fcRaw(url) {
   const r = await FC.mcp.callTool("Firecrawl", "firecrawl_scrape", { url, formats: ["rawHtml"], maxAge: 0 }, { cache: false });
   const texts = [], p = r && r.payload;
   if (typeof p === "string") texts.push(p);
@@ -1070,10 +1177,7 @@ async function fcFetch(sym, tf) {
     let s = t; try { const o = JSON.parse(t); if (o && typeof o.rawHtml === "string") s = o.rawHtml; } catch (e) {}
     const a = s.indexOf("[["), b = s.lastIndexOf("]]"); if (a < 0 || b < a) continue;
     let j; try { j = JSON.parse(s.slice(a, b + 2)); } catch (e) { continue; }
-    if (!Array.isArray(j)) continue;
-    let k = binParse(j).filter((c) => isFinite(c.c) && c.c > 0); if (tf === "8h") k = agg8h(k);
-    if (k.length >= 70) return k;
-    throw new Error(`봉이 너무 적어요 (${k.length}개)`);
+    if (Array.isArray(j)) return j;
   }
   throw new Error("받은 내용에서 시세를 찾지 못했어요. 바이낸스에 없는 코인일 수 있어요.");
 }
@@ -1101,7 +1205,7 @@ async function fcRefresh() {
     const k = await fcFetch(sym, tf); FC.cache[sym + "|" + tf] = { k, at: now() };
     FC.msg = `${base(sym)} ${bar} ${k.length}개 받음 · ${kst(now(), true)}`;
     log("데이터", `Firecrawl로 ${base(sym)} ${bar} 실제 시세 ${k.length}개를 받았어요 (1크레딧)`);
-    FC.busy = false; await loadAll(true); if (paper()) { paperTick(sym); aiStep(); renderPaper(); }
+    FC.busy = false; await loadAll(true); if (paper()) { if (paper().catchFrom) paperCatchup(); paperTick(sym); aiStep(); renderPaper(); }
   } catch (e) {
     FC.msg = fcErr(e); if (FC.auto) { FC.auto = false; FC.msg += " · 자동 받기를 껐어요"; }
     log("데이터", "Firecrawl 시세 받기 실패: " + FC.msg, "주의");
@@ -1128,14 +1232,14 @@ async function loadOne(sym, force) {
   }
   if (sym === ST.sel) ST.lat = performance.now() - t0;
   if (C.mode !== mode && mode === "live") log("데이터", `${base(sym)} ${tfo().bar} 시세를 ${src}에서 받았어요 (${k.length}개)`);
-  C.mode = mode; C.src = src; C.k = normalize(k, tf);
+  C.mode = mode; C.src = src; C.k = normalize(k, tf); if (mode === "live") C.lastAt = Date.now();
   const lc = C.k[C.k.length - 2]; C.closedKey = lc ? lc.t : 0;
   if (force || C.closedKey !== C.resKey) ST.queue.add(sym);
 }
 async function loadAll(force) {
   if (ST.fetching) { ST.reload = force || ST.reload === "force" ? "force" : "soft"; return; } ST.fetching = true;
   try {
-    const list = watchList(); const sel = [ST.sel], rest = list.filter((s) => s !== ST.sel);
+    const list = dataList(); const sel = [ST.sel], rest = list.filter((s) => s !== ST.sel);
     await loadOne(ST.sel, force); ST.dirty = true; runQueue();
     for (let i = 0; i < rest.length; i += 4) await Promise.all(rest.slice(i, i + 4).map((s) => loadOne(s, force)));
     const C = coinState(ST.sel); ST.mode = C.mode; ST.srcName = C.src;
@@ -1169,7 +1273,7 @@ async function liveOpen() {
   await invoke("live_open", { onEvent: liveCh });
 }
 function liveList() {
-  const list = watchList().filter((s) => coinState(s).mode === "live").sort();
+  const list = dataList().filter((s) => coinState(s).mode === "live").sort();
   return list.includes(ST.sel) ? [ST.sel, ...list.filter((s) => s !== ST.sel)] : list;
 }
 function setLive(state, src, msg) {
@@ -1749,19 +1853,55 @@ function renderSim() {
   }).join("");
 }
 
-/* ---------- 모의 투자 (가상 자금 · 진짜 주문 없음) ---------- */
-const FEE = 0.0005;
+/* ---------- 모의 투자 (가상 자금 · 진짜 주문 없음) ----------
+   잔고·포지션·대기 주문·설정은 저장돼요(웹: 브라우저 저장소, exe: 파일).
+   페이지가 닫혀 있던 동안은 다시 열 때 그 기간의 봉을 받아 손절·익절·강제 청산·지정가 체결을 따라잡아요. */
+const FEE = 0.0004; // Maker·Taker 모두 0.04%, 진입·청산 양쪽
+const MAJOR = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "BNBUSDT", "DOGEUSDT", "ADAUSDT", "TRXUSDT", "LINKUSDT", "AVAXUSDT", "SUIUSDT", "TONUSDT", "DOTUSDT", "LTCUSDT", "BCHUSDT", "NEARUSDT", "APTUSDT", "ETCUSDT", "HBARUSDT", "XLMUSDT"];
+const LEVS = [1, 2, 3, 4, 5, 8, 10, 15, 20, 25, 30, 40, 50, 75, 100, 125];
 const paper = () => STORE.get("paper", null);
 const paperSave = () => { const P = paper(); if (P) STORE.set("paper", P); };
 const pxOf = (s) => livePx(ST.coins[s]);
+const uniq = (a) => [...new Set(a)];
 function fmtQty(x) { return x >= 1000 ? Math.round(x).toLocaleString("en-US") : x >= 1 ? x.toLocaleString("en-US", { maximumFractionDigits: 3 }) : x.toPrecision(4); }
-function posVal(q) { const px = pxOf(q.s); const pnl = isFinite(px) ? q.side * q.qty * (px - q.entry) : 0; return { px: isFinite(px) ? px : q.entry, pnl, val: Math.max(0, q.margin + pnl) }; }
-function equity(P) { return P.cash + P.pos.reduce((a, q) => a + posVal(q).val, 0); }
-function ppMsg(t, bad) { const e = $("ppNote"); e.textContent = t; e.className = bad ? "down" : "dim"; clearTimeout(ppMsg.t); ppMsg.t = setTimeout(() => (e.textContent = ""), 6000); }
+const plainPx = (p) => !isFinite(p) ? "" : String(p >= 1 ? +p.toFixed(4) : +p.toPrecision(5));
+const mTot = (q) => q.margin + (q.add || 0);
+const liqOf = (q) => q.entry - q.side * 0.9 * mTot(q) / q.qty;
+const effLev = (q, px) => q.qty * (isFinite(px) ? px : q.entry) / mTot(q);
+function posVal(q) { const px = pxOf(q.s), ok = isFinite(px); const pnl = ok ? q.side * q.qty * (px - q.entry) : 0; return { px: ok ? px : q.entry, pnl, val: Math.max(0, mTot(q) + pnl) }; }
+const reserved = (P) => (P.orders || []).reduce((a, o) => a + (o.reduce ? 0 : o.margin + o.fee), 0);
+const walletBal = (P) => P.cash + reserved(P) + P.pos.reduce((a, q) => a + mTot(q), 0);
+function equity(P) { return P.cash + reserved(P) + P.pos.reduce((a, q) => a + posVal(q).val, 0); }
+function ppMsg(t, bad) { const e = $("ppNote"); e.textContent = t; e.className = bad ? "down" : "dim"; clearTimeout(ppMsg.t); ppMsg.t = setTimeout(() => (e.textContent = ""), 8000); }
 const parseAmt = (v) => +String(v).replace(/[^0-9.]/g, "");
-function paperStart(amount) {
-  const P = { v: 2, start: amount, cash: amount, pos: [], hist: [], eq: [[Date.now(), amount]], peak: amount, mdd: 0, fees: 0, nid: 1, ai: { ...AI_DEF, log: [], cool: {} }, startedAt: Date.now() };
-  STORE.set("paper", P, true); vpReset("eq"); syncAiUi();
+function fmtGap(ms) { const m = Math.round(ms / 60000); if (m < 60) return `${Math.max(1, m)}분`; const h = Math.floor(m / 60); if (h < 48) return `${h}시간 ${m % 60}분`; return `${Math.floor(h / 24)}일 ${h % 24}시간`; }
+
+/* AI 설정 기본값 */
+const AI_DEF = { on: false, thr: 0.012, valid: false, lev: 3, max: 5, mBy: "pct", mPct: 5, mUsd: 0, noDup: true, fixEff: true, cd: 300, tpMode: "ai", tpPct: 2, slMode: "ai", slPct: 1 };
+const levOf = (A) => Math.max(1, Math.min(125, Math.round(+A.lev) || 1));
+const AIV = {}; // 코인별 지금 판단 (화면용, 저장 안 함)
+function aiOf(P) {
+  if (!P.ai) P.ai = {}; const A = P.ai;
+  for (const [k, v] of Object.entries(AI_DEF)) if (A[k] === undefined) A[k] = v;
+  if (!A.log) A.log = []; if (!A.cool) A.cool = {};
+  if (!Array.isArray(A.coins) || !A.coins.length) A.coins = uniq([...ST.fav, ...MAJOR.slice(0, 10)]).filter((s) => /^[A-Z0-9]{2,20}USDT$/.test(s)).slice(0, 30);
+  return A;
+}
+function aiLog(P, s, txt, kind, t) { const A = aiOf(P); A.log.push({ t: t || Date.now(), s, txt, k: kind || "" }); if (A.log.length > 300) A.log.splice(0, A.log.length - 300); }
+const pp = (x, d = 2) => (x * 100).toFixed(d) + "%";
+function paperMigrate(P) {
+  if (P.auto) { delete P.auto; delete P.autoKey; }
+  if (!Array.isArray(P.orders)) P.orders = [];
+  if (!P.ui) P.ui = { lev: 3, type: "market" };
+  P.pos.forEach((q) => { if (q.add == null) q.add = 0; if (q.autoM == null) q.autoM = false; q.liq = liqOf(q); });
+  const A = aiOf(P); delete A.risk;
+  if (!P.alive) P.alive = P.eq.length ? P.eq[P.eq.length - 1][0] : P.startedAt;
+  P.v = 3; return P;
+}
+function paperStart(amount, prevAi) {
+  const ai = { ...AI_DEF, ...(prevAi || {}), on: false, log: [], cool: {} };
+  const P = { v: 3, start: amount, cash: amount, pos: [], orders: [], hist: [], eq: [[Date.now(), amount]], peak: amount, mdd: 0, fees: 0, nid: 1, ai, ui: { lev: 3, type: "market" }, startedAt: Date.now(), alive: Date.now() };
+  aiOf(P); STORE.set("paper", P, true); vpReset("eq"); syncAiUi(); syncOrderUi();
   log("모의 투자", `가상 자금 ${fmtUsd(amount, 0)}로 시작했어요 (진짜 돈이 아니에요)`, "결과"); renderPaper();
 }
 function paperMark(force) {
@@ -1769,55 +1909,169 @@ function paperMark(force) {
   P.peak = Math.max(P.peak, e); P.mdd = Math.max(P.mdd, P.peak > 0 ? 1 - e / P.peak : 0);
   if (force || !L || t - L[0] >= 60000) { P.eq.push([t, e]); if (P.eq.length > 3000) P.eq.splice(0, P.eq.length - 3000); paperSave(); }
 }
-function openPos(s, side, margin, lev, why, auto, ext) {
+/** 마지막으로 페이지가 열려 있던 시각 (닫혔다 다시 열면 이 뒤부터 따라잡음) */
+function aliveNow() { const P = paper(); if (P && !ST.catching && !P.catchFrom) { P.alive = Date.now(); STORE.set("paper", P); } }
+
+/** 포지션 열기. at = { px, t } 이면 그 가격·시각으로 (지정가 체결·따라잡기용) */
+function openPos(s, side, margin, lev, why, auto, ext, at) {
   const P = paper(); if (!P) return; const C = ST.coins[s];
-  if (!tradable(s)) { ppMsg(C && C.mode === "fc" ? "Firecrawl 시세가 3분보다 오래됐어요. '최신 시세 받기'를 누르거나 '1분마다 자동'을 켜 주세요" : "실시간 시세를 받는 코인에서만 모의 거래를 할 수 있어요", true); return; }
-  const px = pxOf(s); if (!isFinite(px) || px <= 0) { ppMsg("현재가를 아직 모르겠어요", true); return; }
+  if (!at && !tradable(s)) { ppMsg(C && C.mode === "fc" ? "Firecrawl 시세가 3분보다 오래됐어요. '최신 시세 받기'를 누르거나 '1분마다 자동'을 켜 주세요" : "실시간 시세를 받는 코인에서만 모의 거래를 할 수 있어요", true); return; }
+  const px = at ? at.px : pxOf(s); if (!isFinite(px) || px <= 0) { ppMsg("현재가를 아직 모르겠어요", true); return; }
+  lev = Math.max(1, Math.min(125, Math.round(lev) || 1));
   margin = Math.min(margin, P.cash / (1 + lev * FEE));
-  if (!(margin >= 1)) { ppMsg("현금이 부족해요", true); return; }
-  const notional = margin * lev, qty = notional / px, fee = notional * FEE;
+  if (!(margin >= 1)) { ppMsg("가용 증거금이 부족해요", true); return; }
+  const notional = margin * lev, qty = notional / px, fee = notional * FEE, t = at ? at.t : Date.now();
   P.cash -= margin + fee; P.fees += fee;
-  const q = { id: P.nid++, s, tf: ST.tf, side, qty, entry: px, margin, lev, fee0: fee, at: Date.now(), auto: !!auto, why, liq: px - side * 0.9 * margin / qty, ...(ext || {}) };
-  P.pos.push(q); paperMark(true);
-  log("모의 투자", `${auto ? "자동 " : ""}${side > 0 ? "매수(롱)" : "매도(숏)"} ${base(s)} ${fmtPx(px)} · 증거금 ${fmtUsd(margin)} × ${lev}배 · ${why || "직접 주문"}`, "결과");
+  const q = { id: P.nid++, s, tf: ST.tf, side, qty, entry: px, margin, add: 0, autoM: false, lev, fee0: fee, at: t, auto: !!auto, why, ...(ext || {}) };
+  q.liq = liqOf(q); P.pos.push(q); paperMark(true);
+  log("모의 투자", `${auto ? "AI " : ""}${side > 0 ? "매수(롱)" : "매도(숏)"} ${base(s)} ${fmtPx(px)} · 증거금 ${fmtUsd(margin)} × ${lev}배 · ${why || "직접 주문"}`, "결과");
   renderPaper(); renderCoins(); ensureWS(); return q;
 }
-function closePos(id, why, pxOverride) {
-  const P = paper(); if (!P) return; const i = P.pos.findIndex((q) => q.id === id); if (i < 0) return;
-  const q = P.pos[i], px = pxOverride != null ? pxOverride : pxOf(q.s);
+/** 포지션 일부 또는 전부 정리 (qty = 코인 개수) */
+function closeQty(q, qty, why, px, t) {
+  const P = paper(); if (!P) return; const i = P.pos.indexOf(q); if (i < 0) return;
   if (!isFinite(px)) { ppMsg("현재가를 몰라 청산할 수 없어요", true); return; }
-  const pnl = q.side * q.qty * (px - q.entry), fee = q.qty * px * FEE, back = Math.max(0, q.margin + pnl - fee);
-  P.cash += back; P.fees += fee; P.pos.splice(i, 1);
-  const net = back - q.margin - q.fee0;
-  P.hist.push({ s: q.s, tf: q.tf, side: q.side, qty: q.qty, entry: q.entry, exit: px, margin: q.margin, lev: q.lev, net, gross: pnl, fee: q.fee0 + fee, ret: net / q.margin, at: q.at, out: Date.now(), why, auto: q.auto, ai: !!q.ai });
-  if (q.ai) aiLog(P, q.s, `${base(q.s)} ${q.side > 0 ? "롱" : "숏"} 청산 ${fmtPx(q.entry)} → ${fmtPx(px)} · 손익 ${fmtUsd(net)} (수수료 ${fmtUsd(q.fee0 + fee)} 뺀 값) · ${why.replace(/^AI: /, "")}`, net >= 0 ? "win" : "loss");
-  if (P.hist.length > 1000) P.hist.splice(0, P.hist.length - 1000);
+  t = t || Date.now(); const full = qty >= q.qty * 0.9999; if (full) qty = q.qty;
+  const f = qty / q.qty, mPart = mTot(q) * f, fee0 = q.fee0 * f;
+  const pnl = q.side * qty * (px - q.entry), fee = qty * px * FEE, back = Math.max(0, mPart + pnl - fee);
+  P.cash += back; P.fees += fee;
+  const net = back - mPart - fee0;
+  P.hist.push({ s: q.s, tf: q.tf, side: q.side, qty, entry: q.entry, exit: px, margin: mPart, lev: q.lev, net, gross: pnl, fee: fee0 + fee, ret: net / mPart, at: q.at, out: t, why: why + (full ? "" : ` (일부 ${pp(f, 0)})`), auto: q.auto, ai: !!q.ai });
+  if (full) P.pos.splice(i, 1); else { q.qty -= qty; q.margin *= 1 - f; q.add = (q.add || 0) * (1 - f); q.fee0 -= fee0; q.liq = liqOf(q); }
+  if (q.ai) aiLog(P, q.s, `${base(q.s)} ${q.side > 0 ? "롱" : "숏"} ${full ? "청산" : "일부 청산"} ${fmtPx(q.entry)} → ${fmtPx(px)} · 손익 ${fmtUsd(net)} (수수료 ${fmtUsd(fee0 + fee)} 뺀 값) · ${why.replace(/^AI: /, "")}`, net >= 0 ? "win" : "loss", t);
+  if (P.hist.length > 2000) P.hist.splice(0, P.hist.length - 2000);
   paperMark(true);
-  log("모의 투자", `청산 ${base(q.s)} ${q.side > 0 ? "롱" : "숏"} ${fmtPx(q.entry)} → ${fmtPx(px)} · 손익 ${fmtUsd(net)} (${sgn(net / q.margin * 100)}%) · ${why}`, net >= 0 ? "결과" : "주의");
+  log("모의 투자", `${full ? "청산" : "일부 청산"} ${base(q.s)} ${q.side > 0 ? "롱" : "숏"} ${fmtPx(q.entry)} → ${fmtPx(px)} · 손익 ${fmtUsd(net)} (${sgn(net / mPart * 100)}%) · ${why}`, net >= 0 ? "결과" : "주의");
   renderPaper(); renderCoins();
 }
-function paperTick(sym) {
-  const P = paper(); if (!P) return; const px = pxOf(sym); if (!isFinite(px)) return;
-  for (const q of P.pos.slice()) {
-    if (q.s !== sym) continue;
-    if (q.side * (px - q.liq) <= 0) closePos(q.id, "강제 청산 (증거금 90% 손실)", q.liq);
-    else if (q.sl && q.side * (px - q.sl) <= 0) { closePos(q.id, q.be ? "AI: 본전 보호선에 닿아 정리" : `AI: 손절 (${pp(Math.abs(q.sl / q.entry - 1))} 반대로 움직임)`); const A = aiOf(P); A.cool[sym] = Date.now() + Math.min(tfMs(q.tf), 1800000); }
-    else if (q.tp && q.side * (px - q.tp) >= 0) { closePos(q.id, `AI: 익절 (${pp(Math.abs(q.tp / q.entry - 1))} 목표 도달)`); aiOf(P).cool[sym] = Date.now() + 60000; }
-  }
+function closePos(id, why, px, t) { const P = paper(); if (!P) return; const q = P.pos.find((x) => x.id === id); if (q) closeQty(q, q.qty, why, px != null ? px : pxOf(q.s), t); }
+/** 한 방향 포지션을 오래된 것부터 qty만큼 줄이기 (리듀스 온리) */
+function reduceSide(P, s, side, qty, px, why, t) {
+  let left = qty;
+  for (const q of P.pos.filter((q) => q.s === s && q.side === side).sort((a, b) => a.at - b.at)) { if (left <= 0) break; const n = Math.min(left, q.qty); closeQty(q, n, why, px, t); left -= n; }
+  return qty - left;
 }
+function setCool(P, s, t) { const A = aiOf(P); A.cool[s] = Math.max(A.cool[s] || 0, t + A.cd * 1000); }
+/** 자동 마진: 손실이 증거금의 60%에 닿으면 처음 증거금만큼 더 넣어 청산가를 밀어냄 (처음 증거금의 5배까지) */
+function autoMargin(P, q, adv, t) {
+  const loss = -q.side * q.qty * (adv - q.entry); if (loss < 0.6 * mTot(q)) return false;
+  const room = 5 * q.margin - (q.add || 0), add = Math.min(q.margin, P.cash, room); if (!(add >= 1)) return false;
+  q.add = (q.add || 0) + add; P.cash -= add; q.liq = liqOf(q);
+  log("모의 투자", `${base(q.s)} 자동 마진 +${fmtUsd(add)} · 새 청산가 ${fmtPx(q.liq)}`, "주의");
+  if (q.ai) aiLog(P, q.s, `${base(q.s)} 손실이 커져 자동 마진 ${fmtUsd(add)}를 더 넣었어요 · 새 청산가 ${fmtPx(q.liq)}`, "adj", t);
+  return true;
+}
+function fillOrder(P, o, px, t) {
+  const i = P.orders.indexOf(o); if (i < 0) return; P.orders.splice(i, 1);
+  if (o.reduce) {
+    const n = reduceSide(P, o.s, -o.side, o.qty, px, `리듀스 온리 지정가 ${fmtPx(o.price)} 체결`, t);
+    if (!n) log("모의 투자", `${base(o.s)} 리듀스 온리 주문이 닿았지만 줄일 포지션이 없어 취소했어요`, "주의");
+    return;
+  }
+  P.cash += o.margin + o.fee;
+  const ext = {}; if (o.slP) ext.sl = px * (1 - o.side * o.slP); if (o.tpP) ext.tp = px * (1 + o.side * o.tpP);
+  openPos(o.s, o.side, o.margin, o.lev, `지정가 ${fmtPx(o.price)} 체결`, false, ext, { px, t });
+}
+const slWhy = (q) => q.be ? `${q.ai ? "AI: " : ""}본전 보호선에 닿아 정리` : `${q.ai ? "AI: " : ""}손절 (진입가 대비 ${pp(Math.abs(q.sl / q.entry - 1))})`;
+const tpWhy = (q) => `${q.ai ? "AI: " : ""}익절 (진입가 대비 ${pp(Math.abs(q.tp / q.entry - 1))} 목표 도달)`;
+/** 봉 하나(또는 지금 가격 하나)로 지정가·자동 마진·손절·강제 청산·익절·본전 이동을 처리.
+   한 봉 안에서 손절과 익절이 둘 다 닿으면 보수적으로 손절로 봐요. */
+function evalBar(P, sym, b, cnt) {
+  cnt = cnt || {}; const inc = (k) => (cnt[k] = (cnt[k] || 0) + 1);
+  for (const o of (P.orders || []).slice()) {
+    if (o.s !== sym || b.t1 < o.at) continue;
+    if (!(o.side > 0 ? b.l <= o.price : b.h >= o.price)) continue;
+    const fpx = b.t0 < o.at ? o.price : o.side > 0 ? Math.min(o.price, b.o) : Math.max(o.price, b.o);
+    fillOrder(P, o, fpx, Math.max(b.t0, o.at)); inc("fill");
+  }
+  const A = aiOf(P);
+  for (const q of P.pos.slice()) {
+    if (q.s !== sym || b.t1 < q.at || !P.pos.includes(q)) continue;
+    const te = Math.max(b.t0, q.at), op = b.t0 < q.at ? q.entry : b.o;
+    const adv = q.side > 0 ? b.l : b.h, fav = q.side > 0 ? b.h : b.l;
+    if (q.autoM && !(q.ai && A.fixEff) && autoMargin(P, q, adv, te)) inc("add");
+    if (q.sl && q.side * (q.sl - q.liq) > 0 && q.side * (adv - q.sl) <= 0) { const f = q.side * (op - q.sl) <= 0 ? op : q.sl; inc(q.be ? "be" : "sl"); closeQty(q, q.qty, slWhy(q), f, te); if (q.ai) setCool(P, sym, te); continue; }
+    if (q.side * (adv - q.liq) <= 0) { inc("liq"); closeQty(q, q.qty, "강제 청산 (증거금 90% 손실)", q.liq, te); continue; }
+    if (q.tp && q.side * (fav - q.tp) >= 0) { const f = q.side * (op - q.tp) >= 0 ? op : q.tp; inc("tp"); closeQty(q, q.qty, tpWhy(q), f, te); if (q.ai) setCool(P, sym, te); continue; }
+    if (q.ai && !q.be && q.risk && q.side * (fav - q.entry) / q.entry >= q.risk * 0.8) { q.sl = q.entry * (1 + q.side * 2.5 * FEE); q.be = true; inc("bemove"); aiLog(P, sym, `${base(sym)} 수익이 손절 폭의 80%를 넘어 손절선을 본전(${fmtPx(q.sl)})으로 올려 이익을 지켜요`, "adj", te); }
+  }
+  return cnt;
+}
+function paperTick(sym) {
+  if (ST.catching) return; const P = paper(); if (!P) return; const px = pxOf(sym); if (!isFinite(px)) return;
+  const n = Date.now(), cnt = evalBar(P, sym, { o: px, h: px, l: px, t0: n, t1: n });
+  if (Object.keys(cnt).length) paperSave();
+}
+
+/* ---------- 닫혀 있던 동안 따라잡기 ---------- */
+const RANGE_IV = [["1m", 6e4], ["15m", 9e5], ["1h", 36e5], ["4h", 144e5], ["1d", 864e5]];
+function pickIv(span, maxBars) { for (const r of RANGE_IV) if (span / r[1] <= maxBars) return r; return RANGE_IV[RANGE_IV.length - 1]; }
+async function fetchRange(sym, start, end) {
+  const span = end - start;
+  if (TAURI) { const [iv, ms] = pickIv(span, 16000); const r = await invoke("klines_range", { sym, iv, start: Math.floor(start), end: Math.floor(end) }); return { k: r.k.map((a) => ({ t: a[0], o: a[1], h: a[2], l: a[3], c: a[4] })), src: r.src, ms }; }
+  let err = "";
+  if (!FC.mcp) {
+    const [iv, ms] = pickIv(span, 16000);
+    for (const host of ["https://api.binance.com", "https://data-api.binance.vision"]) {
+      try {
+        const k = []; let from = Math.floor(start / ms) * ms;
+        for (let i = 0; i < 20; i++) { const j = await getJSON(`${host}/api/v3/klines?symbol=${sym}&interval=${iv}&startTime=${from}&endTime=${Math.floor(end)}&limit=1000`); if (!Array.isArray(j)) throw new Error("형식 오류"); const a = binParse(j); k.push(...a); if (a.length < 1000) break; from = a[a.length - 1].t + ms; if (from > end) break; }
+        return { k, src: host.includes("vision") ? "바이낸스 미러" : "바이낸스", ms };
+      } catch (e) { err = e.message || String(e); }
+    }
+    try {
+      const code = { "1m": "1", "15m": "15", "1h": "60", "4h": "240", "1d": "D" }[iv]; const k = []; let to = Math.floor(end);
+      for (let i = 0; i < 20; i++) { const j = await getJSON(`https://api.bybit.com/v5/market/kline?category=spot&symbol=${sym}&interval=${code}&start=${Math.floor(start)}&end=${to}&limit=1000`); const a = j.result.list.map((x) => ({ t: +x[0], o: +x[1], h: +x[2], l: +x[3], c: +x[4] })).reverse(); if (!a.length) break; k.unshift(...a); if (a.length < 1000) break; to = a[0].t - 1; if (to < start) break; }
+      if (k.length) return { k, src: "바이비트", ms };
+    } catch (e) { err = e.message || String(e); }
+  }
+  if (FC.mcp) { const [iv, ms] = pickIv(span, 1000); const j = await fcRaw(`https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=${iv}&startTime=${Math.floor(start / ms) * ms}&limit=1000`); return { k: binParse(j), src: "Firecrawl", ms }; }
+  throw new Error(err || "연결 실패");
+}
+async function paperCatchup() {
+  const P = paper(); if (!P || ST.catching) return;
+  const from = P.catchFrom || P.alive || (P.eq.length ? P.eq[P.eq.length - 1][0] : P.startedAt), end = Date.now(), gap = end - from;
+  if (!(gap > 90000)) { delete P.catchFrom; P.alive = end; paperSave(); return; }
+  const syms = uniq([...P.pos.map((q) => q.s), ...(P.orders || []).map((o) => o.s)]);
+  if (!syms.length) {
+    delete P.catchFrom; P.alive = end;
+    if (gap > 600000) P.resume = { at: end, txt: `꺼져 있던 동안 ${fmtGap(gap)} · 열린 포지션과 대기 주문이 없어서 따라잡을 게 없었어요.` };
+    paperSave(); renderPaper(); return;
+  }
+  ST.catching = true; P.catchFrom = from; STORE.set("paper", P, true);
+  ST.resumeTmp = `꺼져 있던 동안(${fmtGap(gap)})의 가격을 받아 손절·익절·청산을 따라잡는 중이에요…`; renderPaper();
+  const cnt = {}, bad = [], srcs = new Set();
+  try {
+    if (!TAURI && window.claude && !FC.mcp) for (let i = 0; i < 12 && !FC.mcp; i++) await sleep(500);
+    for (const s of syms) {
+      const ts = [...P.pos.filter((q) => q.s === s).map((q) => q.at), ...(P.orders || []).filter((o) => o.s === s).map((o) => o.at)];
+      const st = Math.max(from, Math.min(...ts)); let r;
+      try { r = await fetchRange(s, st, end); } catch (e) { bad.push(base(s)); continue; }
+      const k = r.k.filter((c) => isFinite(c.h) && isFinite(c.l) && c.t + r.ms > st).sort((a, b) => a.t - b.t);
+      if (!k.length) { bad.push(base(s)); continue; }
+      srcs.add(r.src);
+      for (const c of k) { evalBar(P, s, { o: c.o, h: c.h, l: c.l, t0: c.t, t1: Math.min(c.t + r.ms - 1, end) }, cnt); if (!P.pos.some((q) => q.s === s) && !P.orders.some((o) => o.s === s)) break; }
+    }
+  } finally { ST.catching = false; ST.resumeTmp = ""; }
+  const parts = [["sl", "손절"], ["be", "본전 정리"], ["tp", "익절"], ["liq", "강제 청산"], ["fill", "지정가 체결"]].filter(([k]) => cnt[k]).map(([k, n]) => `${n} ${cnt[k]}건`);
+  if (cnt.add) parts.push(`자동 마진 추가 ${cnt.add}번`); if (cnt.bemove) parts.push(`본전 보호선 이동 ${cnt.bemove}번`);
+  let txt = `꺼져 있던 동안 ${fmtGap(gap)} — ${parts.length ? parts.join(" · ") + " 처리" : "가격이 손절·익절·청산선에 닿지 않았어요"} · 포지션 ${P.pos.length}개 계속 보유`;
+  if (srcs.size) txt += ` (${[...srcs].join("·")} 기록 기준)`;
+  if (bad.length) txt += ` · ${bad.join(", ")}는 가격 기록을 못 받아 아직 확인 못 했어요. 곧 다시 시도해요`;
+  txt += ". 닫혀 있던 동안엔 손절·익절·청산·지정가만 따지고, AI 새 진입과 신호 반전 정리는 페이지가 열려 있을 때만 해요.";
+  if (bad.length) P.catchFrom = from; else { delete P.catchFrom; P.alive = Date.now(); }
+  P.resume = { at: Date.now(), txt };
+  aiLog(P, "", txt, "on"); log("모의 투자", txt, parts.length ? "결과" : "정보");
+  paperMark(true); STORE.set("paper", P, true); renderPaper(); renderCoins();
+}
+
 /* ---------- AI 자동 투자 (가상 자금) ----------
-   실행 버튼을 누르면 2초마다 즐겨찾기·선택 코인을 살펴 스스로 사고팔아요.
+   실행 버튼을 누르면 2초마다 'AI가 고르는 코인'을 살펴 스스로 사고팔아요.
    판단 재료: 종합 상승 확률(모델 가중 평균), 군집(에이전트) 합의 확률, 봉 안 적정 확률, 표본 밖 적중률, 국면, 다음 봉 변동성. */
-const AI_DEF = { on: false, thr: 0.012, risk: 1, lev: 3, max: 3, valid: false };
-const levOf = (A) => Math.max(1, Math.min(125, Math.round(+A.lev) || 1));
-const AIV = {}; // 코인별 지금 판단 (화면용, 저장 안 함)
-function aiOf(P) { if (!P.ai) P.ai = { ...AI_DEF, log: [], cool: {} }; if (!P.ai.log) P.ai.log = []; if (!P.ai.cool) P.ai.cool = {}; return P.ai; }
-function aiLog(P, s, txt, kind) { const A = aiOf(P); A.log.push({ t: Date.now(), s, txt, k: kind || "" }); if (A.log.length > 300) A.log.splice(0, A.log.length - 300); }
-const pp = (x, d = 2) => (x * 100).toFixed(d) + "%";
 /** 모의 거래 가능한 시세인지: 실시간, 또는 웹 페이지에서 3분 안에 Firecrawl로 받은 실제 시세 */
 function tradable(s) { const C = ST.coins[s]; if (!C) return false; if (C.mode === "live") return true; const f = C.mode === "fc" && FC.cache[s + "|" + ST.tf]; return !!f && now() - f.at < 180000; }
 function aiSignal(s, A) {
-  const C = ST.coins[s]; if (!C || !C.res) return { d: 0, score: 0, why: "계산을 기다리는 중", wait: true };
+  const C = ST.coins[s]; if (!C || !C.res) return { d: 0, score: 0, why: C ? "계산을 기다리는 중" : "실행하면 시세를 받아 판단해요", wait: true };
   if (!tradable(s)) return { d: 0, score: 0, why: C.mode === "fc" ? "Firecrawl 시세가 3분보다 오래돼서 쉬어요 ('1분마다 자동'을 켜 두면 계속 사고팔아요)" : FC.mcp ? "이 페이지에선 화면에 고른 코인만 최신 시세를 받아서, 그 코인만 사고팔아요" : "실시간 시세가 아니라서 쉬어요", wait: true };
   const res = C.res, p = res.pEns, ps = res.swarm.pSwarm, fv = fair(C), pf = fv ? fv.p : p, E = res.met.ensemble;
   const conf = Math.max(0.5, Math.min(1, 0.5 + 0.5 * (E.hit - 0.49) / 0.06)) * (E.brier > 0.2525 ? 0.7 : 1);
@@ -1832,120 +2086,300 @@ function aiSignal(s, A) {
   else if (!d) why = `50%와 차이가 작아요(기준 ${(thr * 100).toFixed(1)}%p) · ` + why;
   return { d, score, thr, reg, sig, p, ps, pf, agree, conf, why, res, C };
 }
-/* 크기 정하기: 레버리지는 사용자가 정한 값 그대로(AI가 바꾸지 않음).
-   손절선에 닿았을 때 잃는 돈(수수료 포함)이 '한 번 손실 한도'를 절대 넘지 않게 거래 규모를 먼저 정하고,
-   증거금 = 거래 규모 ÷ 레버리지. 한 코인 증거금은 자산의 25%까지, 전체 증거금은 75%까지. */
+/** 한 번 들어갈 증거금 (설정값: USDT 금액 또는 지갑 잔고의 %) */
+const aiMargin = (P, A) => A.mBy === "usd" ? +A.mUsd || 0 : walletBal(P) * (+A.mPct || 0) / 100;
+/** 크기·손절·익절 정하기. 레버리지는 사용자가 정한 값 그대로(AI가 바꾸지 않음). */
 function aiPlan(P, A, g) {
-  const eq = equity(P), lev = levOf(A), stop = Math.min(0.15, Math.max(0.0025, 1.2 * g.sig)), tp = Math.max(0.0045, 2 * g.sig, stop * 1.6);
-  const liqD = 0.9 / lev, lossPct = stop + 2 * FEE;
-  if (stop > liqD * 0.8) return { skip: `레버리지 ${lev}배는 ${pp(liqD)}만 반대로 가도 강제 청산되는데 손절선(${pp(stop)})이 그보다 멀어 이번엔 쉬어요 (레버리지를 낮추면 들어가요)`, lev, stop, tp };
-  const k = Math.min(1, Math.abs(g.score) / g.thr * 0.75) * (g.reg === 2 ? 0.5 : 1);
-  const limitUsd = eq * A.risk / 100, want = limitUsd * k;
-  let margin = want / lossPct / lev;
-  const used = P.pos.reduce((a, q) => a + q.margin, 0), cap = Math.min(eq * 0.25, eq * 0.75 - used, P.cash / (1 + lev * FEE));
-  const capped = margin > cap; if (capped) margin = Math.max(0, cap);
-  return { stop, tp, lev, margin, eq, k, limitUsd, capped, loss: margin * lev * lossPct };
+  const lev = levOf(A);
+  const stop = A.slMode === "pct" ? Math.max(0.0005, (+A.slPct || 1) / 100) : Math.min(0.15, Math.max(0.0025, 1.2 * g.sig));
+  const tp = A.tpMode === "pct" ? Math.max(0.0005, (+A.tpPct || 2) / 100) : Math.max(0.0045, 2 * g.sig, stop * 1.6);
+  const liqD = 0.9 / lev;
+  if (stop > liqD * 0.8) return { skip: `레버리지 ${lev}배는 ${pp(liqD)}만 반대로 가도 강제 청산되는데 손절선(${pp(stop)})이 그보다 멀어 이번엔 쉬어요 (레버리지나 손절 %를 낮추면 들어가요)`, lev, stop, tp };
+  let margin = aiMargin(P, A); const cap = P.cash / (1 + lev * FEE), capped = margin > cap; if (capped) margin = Math.max(0, cap);
+  return { stop, tp, lev, margin, capped, eq: equity(P), loss: margin * lev * (stop + 2 * FEE) };
 }
+function dataList() {
+  const P = paper(), s = new Set(watchList());
+  if (P) { (P.orders || []).forEach((o) => s.add(o.s)); const A = aiOf(P); if (A.on) A.coins.forEach((c) => s.add(c)); }
+  return [...s];
+}
+function aiList(P) { const A = aiOf(P); return uniq([...A.coins, ...P.pos.filter((q) => q.ai).map((q) => q.s)]); }
 function aiStep() {
-  const P = paper(); if (!P) return; const A = aiOf(P); const now = Date.now(); let changed = false;
-  const list = watchList();
-  for (const s of list) {
+  const P = paper(); if (!P || ST.catching) return; const A = aiOf(P); const now = Date.now(); let changed = false;
+  for (const s of aiList(P)) {
     const g = aiSignal(s, A); AIV[s] = g; if (!A.on || g.wait) continue;
     const px = pxOf(s); if (!isFinite(px)) continue;
     // 1) 열린 AI 포지션 관리
     for (const q of P.pos.filter((q) => q.s === s && q.ai)) {
       const mv = q.side * (px - q.entry) / q.entry;
-      if (!q.be && q.risk && mv >= q.risk * 0.8) { q.sl = q.entry * (1 + q.side * 2.5 * FEE); q.be = true; changed = true; aiLog(P, s, `${base(s)} 수익이 ${pp(mv)}라 손절선을 본전(${fmtPx(q.sl)})으로 올려 이익을 지켜요`, "adj"); }
-      if (g.d === -q.side) { closePos(q.id, `AI: 신호가 반대로 바뀜 (점수 ${sgn(g.score * 100)}%p)`); A.cool[s] = now + 60000; changed = true; continue; }
+      if (g.d === -q.side) { closeQty(q, q.qty, `AI: 신호가 반대로 바뀜 (점수 ${sgn(g.score * 100)}%p)`, px, now); setCool(P, s, now); changed = true; continue; }
       const held = now - q.at, bar = tfMs(q.tf);
-      if (held > 3 * bar && mv < 3 * FEE) { closePos(q.id, `AI: ${dur(3, q.tf)} 지나도 움직임이 없어 정리`); A.cool[s] = now + 60000; changed = true; }
+      if (held > 3 * bar && mv < 3 * FEE) { closeQty(q, q.qty, `AI: ${dur(3, q.tf)} 지나도 움직임이 없어 정리`, px, now); setCool(P, s, now); changed = true; }
     }
     // 2) 새로 들어가기
-    if (!g.d || P.pos.some((q) => q.s === s && q.ai) || (A.cool[s] || 0) > now) continue;
-    if (P.pos.filter((q) => q.ai).length >= A.max) { g.why = `동시 포지션 ${A.max}개가 다 차서 기다려요 · ` + g.why; continue; }
+    if (!g.d) continue;
+    if (!A.coins.includes(s)) { g.why = "AI 코인 목록에서 빠져서 새로 사지 않아요 · " + g.why; continue; }
+    if ((A.cool[s] || 0) > now) { g.why = `재진입 쿨다운 ${Math.ceil((A.cool[s] - now) / 1000)}초 남음 · ` + g.why; continue; }
+    if (A.noDup && P.pos.some((q) => q.s === s)) { g.why = "이미 포지션이 있어 중복 진입 안 함 · " + g.why; continue; }
+    if (P.pos.filter((q) => q.ai).length >= A.max) { g.why = `최대 포지션 ${A.max}개가 다 차서 기다려요 · ` + g.why; continue; }
     const L = aiPlan(P, A, g); if (L.skip) { g.why = L.skip + " · " + g.why; continue; }
-    if (!(L.margin >= 10)) { g.why = "쓸 수 있는 현금이 부족해요 · " + g.why; continue; }
+    if (!(L.margin >= 1)) { g.why = "쓸 수 있는 현금이 부족해요 · " + g.why; continue; }
     const sl = px * (1 - g.d * L.stop), tp = px * (1 + g.d * L.tp);
     const why = `AI ${g.d > 0 ? "매수" : "매도"} · 점수 ${sgn(g.score * 100)}%p · 손절 ${pp(L.stop)} · 익절 ${pp(L.tp)}`;
-    const q = openPos(s, g.d, L.margin, L.lev, why, true, { ai: true, sl, tp, risk: L.stop, loss: L.loss });
-    if (q) { changed = true; aiLog(P, s, `${base(s)} ${g.d > 0 ? "매수(롱)" : "매도(숏)"} ${fmtPx(px)} · 레버리지 ${L.lev}배(내가 정한 값) · 증거금 ${fmtUsd(L.margin, 0)} → 거래 규모 ${fmtUsd(L.margin * L.lev, 0)} · 손절 ${fmtPx(sl)} / 익절 ${fmtPx(tp)} · 손절 때 손실 ${fmtUsd(L.loss, 0)} (자산의 ${pp(L.loss / L.eq)}, 한도 ${A.risk}%${L.k < 1 ? `, 신호가 약해 한도의 ${Math.round(L.k * 100)}%만 씀` : ""}${L.capped ? ", 증거금 상한(한 코인 25%·전체 75%)에 걸려 더 작게" : ""}) · 근거: ${g.why}`, g.d > 0 ? "buy" : "sell"); }
+    const q = openPos(s, g.d, L.margin, L.lev, why, true, { ai: true, sl, tp, risk: L.stop, loss: L.loss, autoM: !A.fixEff });
+    if (q) { changed = true; setCool(P, s, now); aiLog(P, s, `${base(s)} ${g.d > 0 ? "매수(롱)" : "매도(숏)"} ${fmtPx(px)} · 레버리지 ${L.lev}배(내가 정한 값) · 증거금 ${fmtUsd(L.margin, 0)} → 거래 규모 ${fmtUsd(L.margin * L.lev, 0)} · 손절 ${fmtPx(sl)}(${A.slMode === "pct" ? "수동" : "AI"}) / 익절 ${fmtPx(tp)}(${A.tpMode === "pct" ? "수동" : "AI"}) · 손절 때 손실 약 ${fmtUsd(L.loss, 0)}${L.capped ? " · 현금이 모자라 증거금을 줄였어요" : ""} · 근거: ${g.why}`, g.d > 0 ? "buy" : "sell"); }
   }
   if (changed) paperSave();
   renderAi();
 }
+const tpDesc = (A) => A.tpMode === "pct" ? `+${A.tpPct}%` : "AI 자동";
+const slDesc = (A) => A.slMode === "pct" ? `−${A.slPct}%` : "AI 자동";
+const mDesc = (P, A) => A.mBy === "usd" ? `${fmtUsd(+A.mUsd, 0)}` : `잔고의 ${A.mPct}% (${fmtUsd(aiMargin(P, A), 0)})`;
 function aiSet(on) {
   const P = paper(); if (!P) return; const A = aiOf(P); if (A.on === on) return;
   A.on = on; A.cool = {};
-  if (on) { A.since = Date.now(); aiLog(P, "", `AI 자동 투자 시작 · 즐겨찾기와 선택한 코인(${watchList().map(base).join(", ")})을 2초마다 살펴요 · 진입 기준 ${(A.thr * 100).toFixed(1)}%p · 손실 한도 ${A.risk}% · 레버리지 ${levOf(A)}배 고정(내가 정한 값)`, "on"); log("모의 투자", "AI 자동 투자 실행 (가상 자금)", "결과"); }
+  if (on) { A.since = Date.now(); aiLog(P, "", `AI 자동 투자 시작 · 코인 ${A.coins.length}개(${A.coins.slice(0, 8).map(base).join(", ")}${A.coins.length > 8 ? " 등" : ""})를 2초마다 살펴요 · 증거금 ${mDesc(P, A)} · 레버리지 ${levOf(A)}배 고정 · 최대 ${A.max}개 · 쿨다운 ${A.cd}초 · 익절 ${tpDesc(A)} · 손절 ${slDesc(A)}`, "on"); log("모의 투자", "AI 자동 투자 실행 (가상 자금)", "결과"); }
   else { aiLog(P, "", "AI 자동 투자 정지 · 열린 포지션은 그대로 두고 손절·익절선만 계속 지켜요", "off"); log("모의 투자", "AI 자동 투자 정지"); }
-  paperSave(); if (on) aiStep(); renderPaper();
+  paperSave(); if (on) { loadAll(false); aiStep(); } renderPaper();
 }
-function syncAiUi() { const P = paper(); if (!P) return; const A = aiOf(P); A.lev = levOf(A); $("aiThr").value = String(A.thr); $("aiRisk").value = String(A.risk); $("aiLev").value = String(A.lev); levUi(A); $("aiMax").value = String(A.max); $("aiValid").checked = !!A.valid; }
-function readAiUi() { const P = paper(); if (!P) return; const A = aiOf(P); A.thr = +$("aiThr").value; A.risk = +$("aiRisk").value; A.lev = levOf({ lev: $("aiLev").value }); $("aiLev").value = String(A.lev); levUi(A); A.max = +$("aiMax").value; A.valid = $("aiValid").checked; paperSave(); aiLog(P, "", `AI 기준 바꿈 · 진입 ${(A.thr * 100).toFixed(1)}%p · 손실 한도 ${A.risk}% · 레버리지 ${A.lev}배(새 포지션부터) · 동시 ${A.max}개${A.valid ? " · 검증 통과 신호만" : ""}`, "adj"); aiStep(); }
-["aiThr", "aiRisk", "aiLev", "aiMax", "aiValid"].forEach((id) => $(id).addEventListener("change", readAiUi));
+
+/* ---------- AI 설정 화면 ---------- */
+$("aiLev").innerHTML = LEVS.map((l) => `<option value="${l}">${l}x</option>`).join("");
+$("oLev").innerHTML = LEVS.map((l) => `<option value="${l}">${l}x${l > 10 ? " (모의 전용)" : ""}</option>`).join("");
+function syncAiUi() {
+  const P = paper(); if (!P) return; const A = aiOf(P); A.lev = levOf(A); if (!LEVS.includes(A.lev)) $("aiLev").insertAdjacentHTML("beforeend", `<option value="${A.lev}">${A.lev}x</option>`);
+  $("aiLev").value = String(A.lev); $("aiNoDup").checked = !!A.noDup; $("aiFixEff").checked = !!A.fixEff; $("aiMax").value = A.max; $("aiCd").value = A.cd;
+  document.querySelectorAll('input[name="aiTp"]').forEach((r) => (r.checked = r.value === A.tpMode)); document.querySelectorAll('input[name="aiSl"]').forEach((r) => (r.checked = r.value === A.slMode));
+  $("aiTpPct").value = A.tpPct; $("aiSlPct").value = A.slPct; $("aiThr").value = String(A.thr); $("aiValid").checked = !!A.valid;
+  $("aiMPct").value = A.mPct; aiMarginUi(P, A); renderCoinChips();
+}
+function aiMarginUi(P, A) {
+  const wb = walletBal(P), m = aiMargin(P, A);
+  if (document.activeElement !== $("aiMUsd")) $("aiMUsd").value = Math.round(m).toLocaleString("en-US");
+  const pc = A.mBy === "usd" ? (wb > 0 ? m / wb * 100 : 0) : +A.mPct; $("aiMPctTxt").textContent = (pc < 1 ? pc.toFixed(2) : pc.toFixed(1)) + "%";
+  if (A.mBy === "usd" && document.activeElement !== $("aiMPct")) $("aiMPct").value = Math.min(100, Math.max(0.1, pc));
+  const lev = levOf(A), liqD = 0.9 / lev, slTxt = A.slMode === "pct" ? `${A.slPct}%` : "AI 자동(변동성 × 1.2)";
+  $("aiTpSlNote").innerHTML = `레버리지 ${lev}배는 <b>${pp(liqD, 1)}</b>만 반대로 가도 강제 청산돼요. 손절 ${slTxt}${A.slMode === "pct" && A.slPct / 100 > liqD * 0.8 ? ' <b class="down">← 청산선보다 멀어서 AI가 들어가지 않아요</b>' : ""}. 한 번 손절 때 잃는 돈 ≈ 증거금 × 레버리지 × 손절 %.`;
+}
+let aiCfgT = 0;
+function aiCfgChanged(what) {
+  const P = paper(); if (!P) return; const A = aiOf(P); paperSave(); aiMarginUi(P, A); renderAi();
+  clearTimeout(aiCfgT); aiCfgT = setTimeout(() => { aiLog(P, "", `AI 설정 바꿈 (${what}) · 증거금 ${mDesc(P, A)} · 레버리지 ${levOf(A)}배 · 중복 방지 ${A.noDup ? "켬" : "끔"} · 실효 고정 ${A.fixEff ? "켬" : "끔"} · 최대 ${A.max}개 · 쿨다운 ${A.cd}초 · 익절 ${tpDesc(A)} · 손절 ${slDesc(A)} (새 포지션부터)`, "adj"); paperSave(); renderAi(); }, 1200);
+}
+const AIP = () => { const P = paper(); return P ? aiOf(P) : null; };
+$("aiMUsd").addEventListener("change", () => { const A = AIP(); if (!A) return; A.mBy = "usd"; A.mUsd = parseAmt($("aiMUsd").value) || 0; aiCfgChanged("진입 증거금"); });
+$("aiMPct").addEventListener("input", () => { const A = AIP(); if (!A) return; A.mBy = "pct"; A.mPct = +(+$("aiMPct").value).toFixed(1); aiCfgChanged("진입 증거금"); });
+$("aiLev").addEventListener("change", () => { const A = AIP(); if (!A) return; A.lev = levOf({ lev: $("aiLev").value }); aiCfgChanged("레버리지"); });
+$("aiNoDup").addEventListener("change", (e) => { const A = AIP(); if (!A) return; A.noDup = e.target.checked; aiCfgChanged("중복 진입 방지"); });
+$("aiFixEff").addEventListener("change", (e) => { const A = AIP(); if (!A) return; A.fixEff = e.target.checked; aiCfgChanged("실효 고정"); renderPaper(); });
+const clampCfg = (id, v) => id === "aiMax" ? Math.max(1, Math.min(100, Math.round(v) || 1)) : Math.max(0, Math.min(86400, Math.round(v) || 0));
+function setStep(id, v) { const A = AIP(); if (!A) return; v = clampCfg(id, v); $(id).value = v; if (id === "aiMax") A.max = v; else A.cd = v; aiCfgChanged(id === "aiMax" ? "최대 포지션" : "재진입 쿨다운"); }
+["aiMax", "aiCd"].forEach((id) => $(id).addEventListener("change", () => setStep(id, parseAmt($(id).value))));
+document.querySelectorAll(".step button").forEach((b) => b.addEventListener("click", () => setStep(b.dataset.st, parseAmt($(b.dataset.st).value) + +b.dataset.d)));
+document.querySelectorAll('input[name="aiTp"],input[name="aiSl"]').forEach((r) => r.addEventListener("change", () => { const A = AIP(); if (!A) return; if (r.name === "aiTp") A.tpMode = r.value; else A.slMode = r.value; aiCfgChanged(r.name === "aiTp" ? "익절 방식" : "손절 방식"); }));
+[["aiTpPct", "tpPct", "tpMode"], ["aiSlPct", "slPct", "slMode"]].forEach(([id, k, mk]) => $(id).addEventListener("change", () => { const A = AIP(); if (!A) return; const v = Math.max(0.05, Math.min(90, parseAmt($(id).value) || 0)); A[k] = +v.toFixed(2); A[mk] = "pct"; $(id).value = A[k]; syncAiUi(); aiCfgChanged(k === "tpPct" ? "익절 %" : "손절 %"); }));
+$("aiThr").addEventListener("change", () => { const A = AIP(); if (!A) return; A.thr = +$("aiThr").value; aiCfgChanged("진입 기준"); aiStep(); });
+$("aiValid").addEventListener("change", () => { const A = AIP(); if (!A) return; A.valid = $("aiValid").checked; aiCfgChanged("검증 통과 신호만"); aiStep(); });
 $("aiRun").addEventListener("click", () => { const P = paper(); if (!P) return; aiSet(!aiOf(P).on); });
-document.querySelectorAll(".levq .lq").forEach((b) => b.addEventListener("click", () => { $("aiLev").value = b.dataset.l; readAiUi(); }));
-/** 레버리지 설명: 손실 금액은 레버리지와 상관없이 한도 안, 레버리지는 증거금 크기와 강제 청산 거리만 바꿈 */
-function levUi(A) {
-  const lev = levOf(A), P = paper(); document.querySelectorAll(".levq .lq").forEach((b) => b.classList.toggle("on", +b.dataset.l === lev));
-  const e = $("aiLevNote"); if (!e) return; const eq = P ? equity(P) : 0;
-  e.innerHTML = `AI는 <b>${lev}배</b>로만 사고팔아요(스스로 바꾸지 않아요). 한 번 손절 때 잃는 돈은 레버리지와 상관없이 자산의 <b>${A.risk}%</b>(${fmtUsd(eq * A.risk / 100, 0)}) 안이에요. 레버리지가 높으면 증거금만 줄고, ${pp(0.9 / lev, 1)}만 반대로 가도 강제 청산돼요.`;
+function renderCoinChips() {
+  const A = AIP(); if (!A) return;
+  $("aiCoins").innerHTML = A.coins.map((s) => `<span><b>${esc(base(s))}</b><button data-rm="${esc(s)}" title="빼기">×</button></span>`).join("") || '<span class="dim">코인을 추가해 주세요</span>';
+  $("aiCoinN").textContent = `${A.coins.length}/30개`;
 }
+function setCoins(list, what) { const A = AIP(); if (!A) return; A.coins = uniq(list.filter(validSym)).slice(0, 30); renderCoinChips(); aiCfgChanged(what); if (A.on) loadAll(false); }
+$("aiCoins").addEventListener("click", (e) => { const b = e.target.closest("[data-rm]"); const A = AIP(); if (b && A) setCoins(A.coins.filter((s) => s !== b.dataset.rm), "코인 빼기"); });
+function addCoin() { const A = AIP(); if (!A) return; let s = $("aiAdd").value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!s) return; if (!s.endsWith("USDT")) s += "USDT"; if (!validSym(s)) { ppMsg("코인 이름을 확인해 주세요 (예: PEPE)", true); return; } if (A.coins.length >= 30 && !A.coins.includes(s)) { ppMsg("AI 코인은 30개까지예요", true); return; } $("aiAdd").value = ""; setCoins([...A.coins, s], base(s) + " 추가"); }
+$("aiAddBtn").addEventListener("click", addCoin); $("aiAdd").addEventListener("keydown", (e) => { if (e.key === "Enter") addCoin(); });
+$("aiMajor").addEventListener("click", () => { const A = AIP(); if (A) setCoins([...A.coins, ...MAJOR], "주요 20개 넣기"); });
+$("aiFavs").addEventListener("click", () => { const A = AIP(); if (A) setCoins([...A.coins, ...ST.fav], "즐겨찾기 넣기"); });
 function renderAi() {
   const P = paper(); if (!P) return; const A = aiOf(P), on = A.on;
   $("aiBox").classList.toggle("on", on);
-  levUi(A);
   const b = $("aiRun"); b.textContent = on ? "■ AI 자동 투자 정지" : "▶ AI 자동 투자 실행"; b.classList.toggle("stop", on); b.classList.toggle("primary", !on);
-  const n = P.pos.filter((q) => q.ai).length, list = watchList();
-  $("aiState").innerHTML = `<i class="dotp"></i>${on ? `<b class="up">실행 중</b> · ${fmtRem(Date.now() - (A.since || Date.now()))}째 · 코인 ${list.length}개 지켜봄 · AI 포지션 ${n}/${A.max}` : "멈춤 · 실행을 누르면 AI가 스스로 사고팔아요"}`;
-  $("aiNote").textContent = on ? "2초마다 판단해요. 사고판 이유는 아래 기록에 남아요. 모두 가상 자금이고 진짜 주문은 없어요." : "판단만 미리 보여줘요. 실행해야 실제(가상) 거래를 해요.";
-  $("aiView").innerHTML = list.map((s) => { const g = AIV[s]; if (!g) return ""; const has = P.pos.find((q) => q.s === s && q.ai); const lab = has ? `<span class="${has.side > 0 ? "up" : "down"}">${has.side > 0 ? "롱 보유" : "숏 보유"}</span>` : g.wait ? '<span class="dim">대기</span>' : g.d > 0 ? '<span class="up">매수 신호</span>' : g.d < 0 ? '<span class="down">매도 신호</span>' : '<span class="warn">관망</span>'; return `<tr><td>${esc(base(s))}</td><td style="font-family:inherit">${lab}</td><td class="${g.score > 0 ? "up" : g.score < 0 ? "down" : ""}">${g.wait ? "—" : sgn(g.score * 100) + "%p"}</td><td style="font-family:inherit;white-space:normal;min-width:260px" class="dim">${esc(g.why)}</td></tr>`; }).join("") || `<tr><td colspan="4" class="dim" style="text-align:center;font-family:inherit">계산을 기다리는 중</td></tr>`;
+  const n = P.pos.filter((q) => q.ai).length, list = aiList(P);
+  $("aiState").innerHTML = `<i class="dotp"></i>${on ? `<b class="up">실행 중</b> · ${fmtRem(Date.now() - (A.since || Date.now()))}째 · 코인 ${A.coins.length}개 · AI 포지션 ${n}/${A.max} · 레버리지 ${levOf(A)}배` : "멈춤 · 실행을 누르면 AI가 스스로 사고팔아요"}`;
+  $("aiNote").textContent = on ? "2초마다 판단해요. 사고판 이유는 아래 기록에 남아요. 모두 가상 자금이고 진짜 주문은 없어요." : "판단만 미리 보여줘요 (시세가 있는 코인만). 실행해야 실제(가상) 거래를 해요.";
+  aiMarginUi(P, A);
+  $("aiView").innerHTML = list.slice(0, 40).map((s) => { const g = AIV[s] || aiSignal(s, A); const has = P.pos.find((q) => q.s === s && q.ai); const lab = has ? `<span class="${has.side > 0 ? "up" : "down"}">${has.side > 0 ? "롱 보유" : "숏 보유"}</span>` : g.wait ? '<span class="dim">대기</span>' : g.d > 0 ? '<span class="up">매수 신호</span>' : g.d < 0 ? '<span class="down">매도 신호</span>' : '<span class="warn">관망</span>'; return `<tr><td>${esc(base(s))}</td><td style="font-family:inherit">${lab}</td><td class="${g.score > 0 ? "up" : g.score < 0 ? "down" : ""}">${g.wait ? "—" : sgn(g.score * 100) + "%p"}</td><td style="font-family:inherit;white-space:normal;min-width:260px" class="dim">${esc(g.why)}</td></tr>`; }).join("") || `<tr><td colspan="4" class="dim" style="text-align:center;font-family:inherit">AI 코인을 추가해 주세요</td></tr>`;
   const L = A.log.slice(-80).reverse();
   const key = L.length ? L[0].t + "|" + A.log.length : "0"; if ($("aiLog")._k !== key) { $("aiLog")._k = key; $("aiLog").innerHTML = L.length ? L.map((x) => `<div><time>${kstDate(x.t)}</time><span class="${x.k === "buy" || x.k === "win" ? "up" : x.k === "sell" || x.k === "loss" ? "down" : x.k === "on" ? "warn" : ""}">${esc(x.txt)}</span></div>`).join("") : '<div class="dim">AI가 사고판 기록과 이유가 여기에 쌓여요</div>'; }
 }
+
+/* ---------- 주문 칸 (직접 주문) ---------- */
+const OF = { by: "mar", m: 0, sym: "" };
+const oLevV = () => Math.max(1, Math.min(125, +$("oLev").value || 1));
+const oLimit = () => { const P = paper(); return !!P && P.ui && P.ui.type === "limit"; };
+function oPrice() { const v = parseAmt($("oPx").value); return oLimit() && v > 0 ? v : pxOf(ST.sel); }
+const oMaxM = (P) => Math.max(0, P.cash / (1 + oLevV() * FEE));
+function oCalc(src) {
+  const P = paper(); if (!P) return; if (src) OF.by = src;
+  const px = oPrice(), lev = oLevV(), by = OF.by; let m;
+  if (by === "not") m = parseAmt($("oNot").value) / lev;
+  else if (by === "qty") m = parseAmt($("oQty").value) * px / lev;
+  else if (by === "pct") m = oMaxM(P) * (+$("oPct").value) / 100;
+  else m = parseAmt($("oMar").value);
+  if (!isFinite(m) || m < 0) m = 0; OF.m = m;
+  const set = (id, v) => { if (document.activeElement !== $(id)) $(id).value = v; };
+  if (by !== "mar") set("oMar", +m.toFixed(2));
+  if (by !== "not") set("oNot", +(m * lev).toFixed(2));
+  if (by !== "qty") set("oQty", isFinite(px) && px > 0 ? String(+(m * lev / px).toPrecision(6)) : "0");
+  if (by !== "pct") set("oPct", oMaxM(P) > 0 ? Math.min(100, m / oMaxM(P) * 100) : 0);
+  $("oMarL").textContent = $("oMarS").textContent = fmtUsd(m);
+}
+function syncOrderUi() { const P = paper(); if (!P) return; if (!P.ui) P.ui = { lev: 3, type: "market" }; $("oLev").value = String(P.ui.lev || 3); document.querySelectorAll(".seg button").forEach((b) => b.classList.toggle("on", b.dataset.ot === P.ui.type)); $("oPx").disabled = P.ui.type !== "limit"; }
+function renderOrder() {
+  const P = paper(); if (!P) return; const px = pxOf(ST.sel), live = tradable(ST.sel), lev = oLevV();
+  $("oSym").innerHTML = `${esc(base(ST.sel))}/USDT <b class="mono">${fmtPx(px)}</b>${live ? "" : ' <small class="warn">실시간 아님</small>'}`;
+  if (OF.sym !== ST.sel || !oLimit()) { if (document.activeElement !== $("oPx")) $("oPx").value = plainPx(px); OF.sym = ST.sel; }
+  $("oAvail").textContent = P.cash.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  const mx = oMaxM(P) * lev; $("oMaxL").textContent = $("oMaxS").textContent = fmtUsd(mx, 0);
+  ["oBuy", "oSell"].forEach((id) => ($(id).disabled = !live));
+  oCalc();
+}
+document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => { const P = paper(); if (!P) return; P.ui.type = b.dataset.ot; paperSave(); syncOrderUi(); $("oPx").value = plainPx(pxOf(ST.sel)); oCalc(); }));
+$("oLev").addEventListener("change", () => { const P = paper(); if (!P) return; P.ui.lev = oLevV(); paperSave(); renderOrder(); });
+[["oNot", "not"], ["oMar", "mar"], ["oQty", "qty"]].forEach(([id, k]) => $(id).addEventListener("input", () => oCalc(k)));
+$("oPct").addEventListener("input", () => oCalc("pct"));
+$("oPx").addEventListener("input", () => oCalc());
+$("oTpsl").addEventListener("change", () => ($("oTpslBox").style.display = $("oTpsl").checked ? "flex" : "none"));
+function oSubmit(side) {
+  const P = paper(); if (!P) return; const s = ST.sel, lev = oLevV(), lim = oLimit();
+  if (!tradable(s)) { ppMsg("실시간 시세를 받는 코인에서만 주문할 수 있어요", true); return; }
+  const px = pxOf(s), price = lim ? parseAmt($("oPx").value) : px;
+  if (!(price > 0)) { ppMsg("가격을 넣어 주세요", true); return; }
+  oCalc();
+  const reduce = $("oReduce").checked, tpsl = $("oTpsl").checked;
+  const tpP = tpsl ? (parseAmt($("oTp").value) || 0) / 100 : 0, slP = tpsl ? (parseAmt($("oSl").value) || 0) / 100 : 0;
+  if (!reduce && slP && slP >= 0.9 / lev) { ppMsg(`손절 ${pp(slP)}는 ${lev}배 강제 청산선(${pp(0.9 / lev, 1)})보다 멀어요. 손절을 줄이거나 레버리지를 낮춰 주세요`, true); return; }
+  if (reduce) {
+    const opp = P.pos.filter((q) => q.s === s && q.side === -side); if (!opp.length) { ppMsg(`${base(s)}에 줄일 ${side > 0 ? "숏" : "롱"} 포지션이 없어요 (리듀스 온리)`, true); return; }
+    let qty = OF.by === "qty" ? parseAmt($("oQty").value) : OF.m * lev / price; qty = Math.min(qty, opp.reduce((a, q) => a + q.qty, 0));
+    if (!(qty > 0)) { ppMsg("줄일 수량을 넣어 주세요", true); return; }
+    if (lim) { P.orders.push({ id: P.nid++, s, side, price, qty, margin: 0, fee: 0, lev, at: Date.now(), reduce: true }); paperSave(); ppMsg(`리듀스 온리 지정가 주문을 걸었어요 · ${fmtPx(price)}`); log("모의 투자", `${base(s)} 리듀스 온리 지정가 ${side > 0 ? "매수" : "매도"} ${fmtQty(qty)}개 @ ${fmtPx(price)}`); renderPaper(); return; }
+    reduceSide(P, s, -side, qty, px, "리듀스 온리 (시장가)", Date.now()); return;
+  }
+  const m = OF.m; if (!(m >= 1)) { ppMsg("증거금을 1 USDT 이상 넣어 주세요", true); return; }
+  if (lim && (side > 0 ? price >= px : price <= px)) { ppMsg(`지정가 ${fmtPx(price)}가 현재가보다 유리해서 바로 현재가 ${fmtPx(px)}에 체결했어요`); }
+  else if (lim) {
+    const mm = Math.min(m, P.cash / (1 + lev * FEE)); if (!(mm >= 1)) { ppMsg("가용 증거금이 부족해요", true); return; }
+    const fee = mm * lev * FEE; P.cash -= mm + fee;
+    P.orders.push({ id: P.nid++, s, side, price, margin: mm, lev, qty: mm * lev / price, fee, at: Date.now(), tpP, slP, reduce: false }); paperMark(true);
+    log("모의 투자", `${base(s)} 지정가 ${side > 0 ? "매수(롱)" : "매도(숏)"} ${fmtPx(price)} · 증거금 ${fmtUsd(mm)} × ${lev}배`, "결과");
+    ppMsg(`지정가 주문을 걸었어요 · 가격이 ${fmtPx(price)}에 닿으면 체결돼요 (대기주문 탭)`); renderPaper(); return;
+  }
+  const ext = {}; if (slP) ext.sl = px * (1 - side * slP); if (tpP) ext.tp = px * (1 + side * tpP);
+  openPos(s, side, m, lev, lim ? `지정가 ${fmtPx(price)} 즉시 체결` : "직접 주문 (시장가)", false, ext);
+}
+$("oBuy").addEventListener("click", () => oSubmit(1));
+$("oSell").addEventListener("click", () => oSubmit(-1));
+
+/* ---------- 포지션 표 · 탭 · 지갑 ---------- */
 $("ppAmt").addEventListener("blur", () => { const v = parseAmt($("ppAmt").value); if (v) $("ppAmt").value = v.toLocaleString("en-US"); });
-$("ppSize").addEventListener("blur", () => { const v = parseAmt($("ppSize").value); if (v) $("ppSize").value = v.toLocaleString("en-US"); });
 document.querySelectorAll("#ppSetup .amt").forEach((b) => b.addEventListener("click", () => ($("ppAmt").value = (+b.dataset.v).toLocaleString("en-US"))));
 $("ppStart").addEventListener("click", () => {
   const v = parseAmt($("ppAmt").value);
   if (!(v >= 100) || v > 1e12) { $("ppAmt").focus(); log("모의 투자", "시작 금액은 100달러에서 1조 달러 사이로 넣어 주세요", "주의"); $("ppAmt").style.borderColor = "var(--down)"; return; }
-  $("ppAmt").style.borderColor = ""; paperStart(v);
+  $("ppAmt").style.borderColor = ""; paperStart(v, ST.lastAi);
 });
-const manual = (side) => { const P = paper(); if (!P) return; const m = parseAmt($("ppSize").value); if (!(m > 0)) { ppMsg("증거금 금액을 넣어 주세요", true); return; } openPos(ST.sel, side, m, +$("ppLev").value, "직접 주문", false); };
-$("ppLong").addEventListener("click", () => manual(1));
-$("ppShort").addEventListener("click", () => manual(-1));
-$("ppClose").addEventListener("click", () => { const P = paper(); if (!P) return; const L = P.pos.filter((q) => q.s === ST.sel); if (!L.length) { ppMsg(`${base(ST.sel)} 포지션이 없어요`); return; } L.forEach((q) => closePos(q.id, "직접 청산")); });
-$("ppPos").addEventListener("click", (e) => { const b = e.target.closest("[data-close]"); if (b) closePos(+b.dataset.close, "직접 청산"); });
-$("ppReset").addEventListener("click", (e) => {
-  const b = e.currentTarget;
-  if (!b.dataset.arm) { b.dataset.arm = "1"; b.textContent = "정말 초기화할까요? 한 번 더 누르세요"; b.classList.add("sell"); setTimeout(() => { delete b.dataset.arm; b.textContent = "초기화 (금액 다시 정하기)"; b.classList.remove("sell"); }, 4000); return; }
-  delete b.dataset.arm; b.textContent = "초기화 (금액 다시 정하기)"; b.classList.remove("sell");
-  const P = paper(); if (P) $("ppAmt").value = P.start.toLocaleString("en-US");
-  STORE.set("paper", null, true); log("모의 투자", "모의 투자를 초기화했어요. 시작 금액을 다시 정해 주세요", "주의"); renderPaper(); renderCoins();
-});
-function renderPaper() {
-  const P = paper();
-  $("ppSetup").style.display = P ? "none" : "block"; $("ppMain").style.display = P ? "block" : "none";
-  if (!P) { $("ppInfo").textContent = ""; $("ppHist").innerHTML = `<tr><td colspan="6" class="dim" style="text-align:center;font-family:inherit">모의 투자를 시작하면 거래 내역이 여기에 쌓여요</td></tr>`; $("ppHistInfo").textContent = ""; return; }
-  const e = equity(P), pnl = e - P.start, H = P.hist, wins = H.filter((x) => x.net > 0).length, used = P.pos.reduce((a, q) => a + q.margin, 0);
-  const dd = P.peak > 0 ? 1 - e / Math.max(P.peak, e) : 0, mdd = Math.max(P.mdd, dd);
-  $("ppInfo").textContent = `시작 ${fmtUsd(P.start, 0)} · ${kstDate(P.startedAt)}부터`;
-  $("ppStats").innerHTML = [
-    ["총자산", `<b>${fmtUsd(e)}</b>`], ["손익 (수수료 뺀 값)", `<b class="${pnl >= 0 ? "up" : "down"}">${fmtUsd(pnl)}</b><small>${sgn(pnl / P.start * 100)}% · 수수료 빼기 전 ${fmtUsd(pnl + P.fees)}</small>`],
-    ["현금", `<b>${fmtUsd(P.cash)}</b>`], ["포지션 증거금", `<b>${fmtUsd(used)}</b>`],
-    ["승률 (수수료 뺀 손익 기준)", `<b>${H.length ? pct(wins / H.length) : "—"}</b><small>${wins}승 ${H.length - wins}패</small>`], ["거래 수", `<b>${H.length}</b><small>열린 포지션 ${P.pos.length}</small>`],
-    ["최대 낙폭 (MDD)", `<b class="down">${pct(mdd, 2)}</b>`], ["낸 수수료 (손익에 이미 반영)", `<b>${fmtUsd(P.fees)}</b><small>살 때·팔 때 각각 거래 금액의 0.05%</small>`],
-  ].map(([k, v]) => `<div><small>${k}</small>${v}</div>`).join("");
-  const C = ST.coins[ST.sel], live = C && C.mode === "live";
-  $("ppSym").innerHTML = `${esc(base(ST.sel))} <span class="mono">${fmtPx(pxOf(ST.sel))}</span>`;
-  ["ppLong", "ppShort"].forEach((id) => ($(id).disabled = !live));
-  if (!live) $("ppSym").innerHTML += ' <small class="warn">실시간 시세가 아니라 거래 버튼을 껐어요</small>';
-  renderAi();
-  $("ppPos").innerHTML = P.pos.length ? P.pos.map((q) => { const v = posVal(q); return `<tr><td>${esc(base(q.s))}${q.ai ? ' <span class="warn">AI</span>' : q.auto ? ' <span class="dim">자동</span>' : ""}</td><td class="${q.side > 0 ? "up" : "down"}">${q.side > 0 ? "롱" : "숏"} ${q.lev}배</td><td>${fmtQty(q.qty)}</td><td>${fmtPx(q.entry)}</td><td>${fmtPx(v.px)}</td><td class="${v.pnl >= 0 ? "up" : "down"}">${fmtUsd(v.pnl)}</td><td class="${v.pnl >= 0 ? "up" : "down"}">${sgn(v.pnl / q.margin * 100)}%</td><td>${fmtPx(q.liq)}</td><td>${q.sl ? `<span class="down">${fmtPx(q.sl)}</span>${q.be ? " (본전)" : ""} / <span class="up">${fmtPx(q.tp)}</span>` : "—"}</td><td><button data-close="${q.id}">청산</button></td></tr>`; }).join("") : `<tr><td colspan="10" class="dim" style="text-align:center;font-family:inherit">열린 포지션이 없어요</td></tr>`;
-  $("ppHistInfo").textContent = H.length ? `${H.length}건 · 합계 ${fmtUsd(H.reduce((a, x) => a + x.net, 0))}` : "";
-  $("ppHist").innerHTML = H.length ? H.slice(-200).reverse().map((x) => `<tr><td>${kstDate(x.out)}</td><td>${esc(base(x.s))}</td><td class="${x.side > 0 ? "up" : "down"}">${x.side > 0 ? "롱" : "숏"} ${x.lev}배</td><td>${fmtPx(x.entry)} → ${fmtPx(x.exit)}</td><td class="${x.net >= 0 ? "up" : "down"}">${fmtUsd(x.net)}<br><small>${sgn(x.ret * 100)}% · 수수료 ${fmtUsd(x.fee ?? (x.side * x.qty * (x.exit - x.entry) - x.net))}</small></td><td style="font-family:inherit">${esc(x.why)}${x.ai ? "" : x.auto ? " · 자동" : ""}</td></tr>`).join("") : `<tr><td colspan="6" class="dim" style="text-align:center;font-family:inherit">아직 마감된 거래가 없어요</td></tr>`;
-  drawEq();
+ST.ppTab = "pos"; ST.ppEdit = null;
+document.querySelectorAll(".pptabs button").forEach((b) => b.addEventListener("click", () => { ST.ppTab = b.dataset.tab; renderPaper(); }));
+$("ppRefresh").addEventListener("click", () => { loadAll(true); ppMsg("시세를 다시 받아요"); });
+$("ppResumeX").addEventListener("click", () => { const P = paper(); if (P) { delete P.resume; paperSave(); } renderPaper(); });
+function armBtn(b, label, fn) {
+  if (!b.dataset.arm) { b.dataset.arm = "1"; b.textContent = "정말요? 한 번 더 누르세요"; b.classList.add("sell"); setTimeout(() => { delete b.dataset.arm; b.textContent = label; b.classList.remove("sell"); }, 4000); return; }
+  delete b.dataset.arm; b.textContent = label; b.classList.remove("sell"); fn();
 }
+$("ppCloseAll").addEventListener("click", (e) => armBtn(e.currentTarget, "전체 시장가 청산", () => {
+  const P = paper(); if (!P || !P.pos.length) { ppMsg("열린 포지션이 없어요"); return; } let n = 0;
+  for (const q of P.pos.slice()) { const px = pxOf(q.s); if (isFinite(px)) { closeQty(q, q.qty, "전체 시장가 청산", px); n++; } }
+  ppMsg(`${n}개 포지션을 시장가로 정리했어요`);
+}));
+$("ppReset").addEventListener("click", (e) => armBtn(e.currentTarget, "모의자금 리셋", () => {
+  const P = paper(); if (P) { $("ppAmt").value = P.start.toLocaleString("en-US"); const A = aiOf(P); ST.lastAi = { lev: A.lev, max: A.max, mBy: A.mBy, mPct: A.mPct, mUsd: A.mUsd, noDup: A.noDup, fixEff: A.fixEff, cd: A.cd, tpMode: A.tpMode, tpPct: A.tpPct, slMode: A.slMode, slPct: A.slPct, thr: A.thr, valid: A.valid, coins: A.coins }; }
+  STORE.set("paper", null, true); ST.ppEdit = null; log("모의 투자", "모의 자금을 리셋했어요. 시작 금액을 다시 정해 주세요 (AI 설정은 그대로 이어써요)", "주의"); renderPaper(); renderCoins();
+}));
+function editPreview() {
+  const P = paper(), E = ST.ppEdit; if (!P || !E) return; const q = P.pos.find((x) => x.id === E.id); const h = $("ppEditHint"); if (!q || !h) return;
+  const v = parseAmt($("ppEditV").value), px = posVal(q).px;
+  if (E.kind === "add") { const t = { ...q, add: (q.add || 0) + Math.min(v || 0, P.cash) }; h.textContent = `넣으면 청산가 ${fmtPx(liqOf(t))} · 실효 ${effLev(t, px).toFixed(2)}배 · 가용 ${fmtUsd(P.cash)}`; }
+  else { const M = v > 0 ? q.qty * px / v : NaN, t = { ...q, margin: M, add: 0 }; h.textContent = isFinite(M) ? `마진 ${fmtUsd(mTot(q))} → ${fmtUsd(M)} (${M >= mTot(q) ? "더 넣음" : "빼서 현금으로"}) · 새 청산가 ${fmtPx(liqOf(t))}` : ""; }
+}
+function applyEdit(q) {
+  const P = paper(), E = ST.ppEdit; if (!P || !E) return; const v = parseAmt($("ppEditV").value), px = posVal(q).px;
+  if (E.kind === "add") {
+    const add = Math.min(v || 0, P.cash); if (!(add >= 1)) { ppMsg("추가할 마진을 넣어 주세요 (가용 증거금 안에서)", true); return; }
+    q.add = (q.add || 0) + add; P.cash -= add; q.liq = liqOf(q); log("모의 투자", `${base(q.s)} 마진 추가 +${fmtUsd(add)} · 새 청산가 ${fmtPx(q.liq)}`, "결과");
+  } else {
+    if (!(v > 0 && v <= 125)) { ppMsg("목표 실효 레버리지는 0보다 크고 125 이하로 넣어 주세요", true); return; }
+    let M = q.qty * px / v; const d = M - mTot(q);
+    if (d > 0 && d > P.cash) { ppMsg(`가용 증거금이 ${fmtUsd(d)}만큼 필요해요`, true); return; }
+    const t = { ...q, margin: M, add: 0 }, nl = liqOf(t), pnl = q.side * q.qty * (px - q.entry);
+    if (q.side * (px - nl) <= px * 0.003 || pnl < -0.6 * M) { ppMsg("그 실효 레버리지로는 바로 청산될 만큼 마진이 적어져요. 더 낮은 값을 넣어 주세요", true); return; }
+    P.cash -= d; if (d >= 0) q.add = (q.add || 0) + d; else { let take = -d; const a = Math.min(q.add || 0, take); q.add -= a; take -= a; q.margin = Math.max(1, q.margin - take); }
+    q.liq = liqOf(q); log("모의 투자", `${base(q.s)} 실효 레버리지 ${v}배로 맞춤 · 마진 ${fmtUsd(mTot(q))} · 새 청산가 ${fmtPx(q.liq)}`, "결과");
+  }
+  ST.ppEdit = null; paperMark(true); renderPaper();
+}
+$("ppPos").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-act]"); if (!b) return; const P = paper(); if (!P) return;
+  const act = b.dataset.act, q = P.pos.find((x) => x.id === +b.dataset.id);
+  if (act === "cancel") { ST.ppEdit = null; renderPaper(); return; }
+  if (!q) return;
+  if (act === "ok") return applyEdit(q);
+  if (act === "close") return closeQty(q, q.qty, "시장가 청산", pxOf(q.s));
+  if (act === "rev") { if (!tradable(q.s)) { ppMsg("실시간 시세가 있어야 역방향으로 바꿀 수 있어요", true); return; } const { s, side, margin, lev, sl, tp, autoM } = q, px = pxOf(s); closeQty(q, q.qty, "역방향 전환", px); const ext = { autoM }; if (sl) ext.sl = px * (1 + side * Math.abs(sl / q.entry - 1)); if (tp) ext.tp = px * (1 - side * Math.abs(tp / q.entry - 1)); openPos(s, -side, margin, lev, "역방향 전환", false, ext); return; }
+  if (act === "add" || act === "eff") { ST.ppEdit = { id: q.id, kind: act, v: act === "add" ? Math.round(Math.min(q.margin, P.cash)) : q.lev }; renderPaper(); setTimeout(() => { const i = $("ppEditV"); if (i) { i.focus(); i.select(); editPreview(); } }, 0); }
+});
+$("ppPos").addEventListener("input", (e) => { if (e.target.id === "ppEditV") editPreview(); });
+$("ppPos").addEventListener("keydown", (e) => { if (e.target.id === "ppEditV" && e.key === "Enter") { const P = paper(), q = P && P.pos.find((x) => ST.ppEdit && x.id === ST.ppEdit.id); if (q) applyEdit(q); } });
+$("ppPos").addEventListener("change", (e) => { const c = e.target.closest("[data-am]"); if (!c) return; const P = paper(), q = P && P.pos.find((x) => x.id === +c.dataset.am); if (!q) return; q.autoM = c.checked; paperSave(); ppMsg(`${base(q.s)} 자동 마진 ${q.autoM ? "켬 · 손실이 증거금의 60%에 닿으면 처음 증거금만큼 더 넣어요 (최대 5번분)" : "끔"}`); });
+$("ppOrd").addEventListener("click", (e) => { const b = e.target.closest("[data-cancel]"); if (!b) return; const P = paper(); if (!P) return; const i = P.orders.findIndex((o) => o.id === +b.dataset.cancel); if (i < 0) return; const o = P.orders[i]; P.orders.splice(i, 1); if (!o.reduce) P.cash += o.margin + o.fee; paperMark(true); log("모의 투자", `${base(o.s)} 지정가 주문 취소`, "주의"); renderPaper(); });
+function posRow(q, A) {
+  const v = posVal(q), tot = mTot(q), eff = effLev(q, v.px), lock = q.ai && A.fixEff;
+  return `<tr><td><b>${esc(base(q.s))}</b>_USDT${q.ai ? ' <span class="warn">AI</span>' : ""}</td><td><span class="side ${q.side > 0 ? "L" : "S"}">${q.side > 0 ? "LONG" : "SHORT"}</span></td><td>${q.lev}x<small>실효 ${eff.toFixed(eff < 10 ? 2 : 1)}x</small></td><td>${fmtQty(q.qty)}<small>${fmtUsd(q.qty * v.px, 0)}</small></td><td>${fmtPx(q.entry)}</td><td>${fmtPx(v.px)}</td><td class="down">${fmtPx(q.liq)}</td><td>${fmtUsd(tot)}${q.add ? `<small>추가 +${fmtUsd(q.add, 0)}</small>` : ""}</td><td><label class="tg" title="${lock ? "실효 고정이 켜져 있어 AI 포지션은 자동 마진을 막아요" : "손실이 증거금의 60%에 닿으면 증거금을 자동으로 더 넣어요"}"><input type="checkbox" data-am="${q.id}" ${q.autoM && !lock ? "checked" : ""} ${lock ? "disabled" : ""}><i></i></label></td><td>${q.sl || q.tp ? `<span class="down">${q.sl ? fmtPx(q.sl) : "—"}</span>${q.be ? " (본전)" : ""} / <span class="up">${q.tp ? fmtPx(q.tp) : "—"}</span>` : "—"}</td><td class="${v.pnl >= 0 ? "up" : "down"}">${fmtUsd(v.pnl)}<small>${sgn(v.pnl / tot * 100)}%</small></td><td><div class="acts"><button data-act="close" data-id="${q.id}">시장가 청산</button><button class="rev" data-act="rev" data-id="${q.id}">역방향</button><button data-act="add" data-id="${q.id}">마진 추가</button><button data-act="eff" data-id="${q.id}">실효맞춤</button></div></td></tr>`;
+}
+function editRow(q) { const E = ST.ppEdit, add = E.kind === "add"; return `<tr class="edit"><td colspan="12">${esc(base(q.s))} ${add ? "추가할 마진" : "목표 실효 레버리지"} <input type="text" id="ppEditV" value="${E.v}" inputmode="decimal"> ${add ? "USDT" : "배"} <button class="primary" data-act="ok" data-id="${q.id}">확인</button> <button data-act="cancel">취소</button> <span class="dim" id="ppEditHint"></span></td></tr>`; }
+function renderPaper() {
+  const P = paper(), has = !!P;
+  $("ppSetup").style.display = has ? "none" : "block"; $("ppMain").style.display = has ? "block" : "none";
+  document.querySelectorAll(".pponly").forEach((e) => (e.style.display = has ? "" : "none"));
+  if (!P) { $("ppInfo").textContent = ""; return; }
+  const A = aiOf(P), e = equity(P), pnl = e - P.start, H = P.hist, wins = H.filter((x) => x.net > 0).length, wb = walletBal(P);
+  const upnl = P.pos.reduce((a, q) => a + posVal(q).pnl, 0), dd = P.peak > 0 ? 1 - e / Math.max(P.peak, e) : 0, mdd = Math.max(P.mdd, dd);
+  $("ppInfo").textContent = `시작 ${fmtUsd(P.start, 0)} · ${kstDate(P.startedAt)}부터`;
+  const R = ST.resumeTmp || (P.resume && P.resume.txt); $("ppResume").style.display = R ? "flex" : "none"; if (R) { $("ppResumeTxt").textContent = R; $("ppResumeX").style.display = ST.resumeTmp ? "none" : ""; }
+  $("ppSum").innerHTML = `모의 지갑 ${fmtUsd(wb, 0)} · 미실현 <b class="${upnl >= 0 ? "up" : "down"}">${fmtUsd(upnl, 0)}</b> · 평가 ${fmtUsd(e, 0)} (<b class="${pnl >= 0 ? "up" : "down"}">${fmtUsd(pnl, 0)}</b>)`;
+  $("tabPosN").textContent = P.pos.length; $("tabOrdN").textContent = P.orders.length; $("tabHistN").textContent = H.length;
+  document.querySelectorAll(".pptabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === ST.ppTab));
+  $("tabPos").style.display = ST.ppTab === "pos" ? "" : "none"; $("tabOrd").style.display = ST.ppTab === "ord" ? "" : "none"; $("tabHist").style.display = ST.ppTab === "hist" ? "" : "none";
+  if (ST.ppEdit && !P.pos.some((q) => q.id === ST.ppEdit.id)) ST.ppEdit = null;
+  const editing = ST.ppEdit && document.activeElement && document.activeElement.id === "ppEditV";
+  if (!editing) {
+    const keepV = $("ppEditV") ? $("ppEditV").value : null; if (ST.ppEdit && keepV != null) ST.ppEdit.v = keepV;
+    $("ppPos").innerHTML = P.pos.length ? P.pos.map((q) => posRow(q, A) + (ST.ppEdit && ST.ppEdit.id === q.id ? editRow(q) : "")).join("") : `<tr><td colspan="12" class="dim" style="text-align:center;font-family:inherit">열린 포지션이 없어요</td></tr>`;
+    if (ST.ppEdit) editPreview();
+  }
+  $("ppOrd").innerHTML = P.orders.length ? P.orders.map((o) => `<tr><td>${kstDate(o.at)}</td><td><b>${esc(base(o.s))}</b></td><td class="${o.side > 0 ? "up" : "down"}">${o.side > 0 ? "매수/롱" : "매도/숏"}</td><td>${fmtPx(o.price)}</td><td>${fmtPx(pxOf(o.s))}</td><td>${fmtQty(o.qty)}</td><td>${o.reduce ? "—" : fmtUsd(o.margin)}</td><td>${o.reduce ? "—" : o.lev + "x"}</td><td style="font-family:inherit">${o.reduce ? "리듀스 온리" : [o.tpP ? `익절 +${pp(o.tpP)}` : "", o.slP ? `손절 −${pp(o.slP)}` : ""].filter(Boolean).join(" · ") || "—"}</td><td><button data-cancel="${o.id}">취소</button></td></tr>`).join("") : `<tr><td colspan="10" class="dim" style="text-align:center;font-family:inherit">대기 중인 지정가 주문이 없어요</td></tr>`;
+  $("ppHistInfo").textContent = H.length ? `${H.length}건 · 합계 ${fmtUsd(H.reduce((a, x) => a + x.net, 0))} (수수료 뺀 값)` : "";
+  $("ppHist").innerHTML = H.length ? H.slice(-300).reverse().map((x) => `<tr><td>${kstDate(x.out)}</td><td>${esc(base(x.s))}</td><td class="${x.side > 0 ? "up" : "down"}">${x.side > 0 ? "롱" : "숏"} ${x.lev}배</td><td>${fmtPx(x.entry)} → ${fmtPx(x.exit)}</td><td class="${x.net >= 0 ? "up" : "down"}">${fmtUsd(x.net)}<small>${sgn(x.ret * 100)}% · 수수료 ${fmtUsd(x.fee ?? (x.side * x.qty * (x.exit - x.entry) - x.net))}</small></td><td style="font-family:inherit">${esc(x.why)}${x.ai ? "" : x.auto ? " · 자동" : ""}</td></tr>`).join("") : `<tr><td colspan="6" class="dim" style="text-align:center;font-family:inherit">아직 마감된 거래가 없어요</td></tr>`;
+  const rv = reserved(P);
+  $("ppWallet").innerHTML = [["미실현 손익", `<b class="${upnl >= 0 ? "up" : "down"}">${fmtUsd(upnl)}</b>`], ["지갑 잔고 (현금 + 증거금)", `<b>${fmtUsd(wb)}</b>`], ["총 평가금액", `<b>${fmtUsd(e)}</b>`], ["가용 증거금", `<b>${fmtUsd(P.cash)}</b>`], ...(rv > 0 ? [["대기 주문에 묶인 돈", `<b>${fmtUsd(rv)}</b>`]] : [])].map(([k, v]) => `<span>${k}</span>${v}`).join("");
+  $("ppStats").innerHTML = [
+    ["손익 (수수료 뺀 값)", `<b class="${pnl >= 0 ? "up" : "down"}">${fmtUsd(pnl)}</b><small>${sgn(pnl / P.start * 100)}%</small>`],
+    ["승률", `<b>${H.length ? pct(wins / H.length) : "—"}</b><small>${wins}승 ${H.length - wins}패</small>`],
+    ["최대 낙폭 (MDD)", `<b class="down">${pct(mdd, 2)}</b>`], ["낸 수수료", `<b>${fmtUsd(P.fees)}</b><small>손익에 이미 반영</small>`],
+  ].map(([k, v]) => `<div><small>${k}</small>${v}</div>`).join("");
+  renderOrder(); renderAi(); drawEq();
+}
+
+/* 닫기 직전 '마지막으로 열려 있던 시각'을 남기고, 다시 보이면 그 사이를 따라잡아요 */
+addEventListener("pagehide", () => { aliveNow(); STORE.flush(); });
+addEventListener("beforeunload", () => { aliveNow(); STORE.flush(); });
+document.addEventListener("visibilitychange", () => {
+  const P = paper(); if (!P) return;
+  if (document.hidden) { aliveNow(); STORE.flush(); return; }
+  if (P.catchFrom || Date.now() - (P.alive || 0) > 120000) paperCatchup();
+});
 function drawEq() {
   const P = paper(), cv = $("cvEq"); if (!P || cv.offsetParent === null) return; const { g, w, h } = setupCanvas(cv);
   const allP = P.eq.concat([[Date.now(), equity(P)]]); if (allP.length < 2) return;
@@ -2145,6 +2579,7 @@ function tick() {
   renderLiveAge(t);
   if (C.res) renderFair();
   if (paper() && t - lastPaperDraw > 2000) { lastPaperDraw = t; paperMark(false); aiStep(); renderPaper(); }
+  if (paper() && t - (ST._alive || 0) > 10000) { ST._alive = t; aliveNow(); }
 }
 let rsz; const ro = new ResizeObserver(() => { clearTimeout(rsz); rsz = setTimeout(() => { if (selC().res) renderAll(); drawAcc(); renderBtStored(); drawEq(); }, 120); }); ro.observe(document.body);
 const io = new IntersectionObserver((es) => es.forEach((e) => (graphVisible = e.isIntersecting))); io.observe($("cvGraph"));
@@ -2158,10 +2593,11 @@ async function init() {
   const ui = STORE.get("ui") || {}; if (TFM[ui.tf]) ST.tf = ui.tf; if (validSym(ui.sel)) ST.sel = ui.sel; if (ui.accView === "line" || ui.accView === "arrow") $("accView").value = ui.accView;
   if (!Array.isArray(STORE.get("acc"))) STORE.cache.acc = [];
   if (TAURI) { try { const info = await invoke("app_info"); log("시작", `앱 v${info.version} · 저장 폴더 ${info.dataDir}`); const sc = info.shortcut; if (sc && sc.on) log("바로가기", sc.err ? `만들지 못했어요: ${sc.err}` : "바탕화면·시작 메뉴 바로가기를 지금 실행한 exe로 맞췄어요"); else if (sc && !sc.on) log("바로가기", "꺼져 있어요"); const w = $("scWrap"), cb = $("scOn"); if (w && cb) { w.style.display = "flex"; cb.checked = !sc || sc.on !== false; cb.onchange = async () => { try { const r = await invoke("shortcut_set", { on: cb.checked }); $("scMsg").textContent = r && r.err ? "실패: " + r.err : (cb.checked ? "켰어요" : "껐어요 · 바로가기 지움"); log("바로가기", $("scMsg").textContent); } catch (e) { $("scMsg").textContent = "실패"; } }; } } catch (e) {} }
-  if (paper()) { const P0 = paper(); if (P0.auto) { delete P0.auto; delete P0.autoKey; } aiOf(P0); $("ppAmt").value = P0.start.toLocaleString("en-US"); syncAiUi(); if (P0.ai.on) aiLog(P0, "", "앱을 다시 켜서 AI 자동 투자를 이어가요", "on"); log("모의 투자", `저장된 모의 투자를 이어서 보여줘요 (시작 ${fmtUsd(paper().start, 0)})`); }
+  if (paper()) { const P0 = paperMigrate(paper()); STORE.set("paper", P0); $("ppAmt").value = P0.start.toLocaleString("en-US"); syncAiUi(); syncOrderUi(); if (P0.ai.on) aiLog(P0, "", "다시 열어서 AI 자동 투자를 이어가요", "on"); log("모의 투자", `저장된 모의 투자를 이어서 보여줘요 (시작 ${fmtUsd(P0.start, 0)} · 포지션 ${P0.pos.length}개 · 대기 주문 ${P0.orders.length}개)`); }
   renderTfBar(); renderCoins(); renderEnt(); renderPaper(); renderAcc(); renderBtStored();
   log("데이터", `${base(ST.sel)} ${tfo().bar} 시세를 받는 중 · 즐겨찾기 ${ST.fav.length}개`);
   loadAll(true); loadTickers();
+  if (paper()) paperCatchup();
   setInterval(tick, 1000);
   setInterval(() => { if (ST.mode === "live" && !ST.wsOk) loadAll(false); }, 15000);
   setInterval(() => { if (ST.mode === "live") loadAll(false); }, 120000);
@@ -2169,12 +2605,12 @@ async function init() {
   if (!TAURI && window.claude && typeof window.claude.use === "function") {
     $("fcBtn").addEventListener("click", () => fcRefresh());
     $("fcAuto").addEventListener("change", (e) => { FC.auto = e.target.checked; if (FC.auto) fcRefresh(); else renderFC(); });
-    window.claude.use("mcp").then((m) => { if (!m) return; FC.mcp = m; renderFC(); log("데이터", "이 페이지는 거래소에 직접 연결할 수 없어서 '최신 시세 받기'(Firecrawl)로 실제 시세를 받아요"); loadAll(false); }).catch(() => {});
+    window.claude.use("mcp").then((m) => { if (!m) return; FC.mcp = m; renderFC(); if (paper() && paper().catchFrom) paperCatchup(); log("데이터", "이 페이지는 거래소에 직접 연결할 수 없어서 '최신 시세 받기'(Firecrawl)로 실제 시세를 받아요"); loadAll(false); }).catch(() => {});
     setInterval(() => { if (!FC.mcp || !FC.auto || FC.busy || document.hidden) return; const c = FC.cache[ST.sel + "|" + ST.tf]; if (!c || now() - c.at > 60000) fcRefresh(); }, 3000);
   }
   requestAnimationFrame(drawGraph);
 }
-window.SQ = ST; ST._fn = { renderAll, renderCoins, renderReport, drawPrice, drawMC, drawGarch, drawHmm, renderSim, renderAcc, renderPaper, runBacktest, selectCoin, setTf, toggleFav, openPos, closePos, paperStart, STORE, onLive, ensureWS, liveList, aiStep, aiSet, aiSignal, aiPlan, vpGet, VP };
+window.SQ = ST; ST._fn = { renderAll, renderCoins, renderReport, drawPrice, drawMC, drawGarch, drawHmm, renderSim, renderAcc, renderPaper, runBacktest, selectCoin, setTf, toggleFav, openPos, closePos, paperStart, STORE, onLive, ensureWS, liveList, aiStep, aiSet, aiSignal, aiPlan, vpGet, VP, paperCatchup, paperMigrate, evalBar, fetchRange, closeQty, equity, walletBal, dataList, syncAiUi, oSubmit, aliveNow };
 init();
 })();
 

@@ -31,6 +31,14 @@ async fn klines(sym: String, tf: String) -> Result<Value, String> {
     .await
 }
 #[tauri::command]
+async fn klines_range(sym: String, iv: String, start: f64, end: f64) -> Result<Value, String> {
+    blocking(move || {
+        let (k, src) = data::klines_range(&sym, &iv, start, end)?;
+        Ok(json!({ "k": rows_from(&k), "src": src }))
+    })
+    .await
+}
+#[tauri::command]
 async fn tickers() -> Result<Value, String> {
     blocking(data::tickers).await
 }
@@ -180,7 +188,7 @@ fn main() {
     });
     tauri::Builder::default()
         .manage(LiveState { live, sink })
-        .invoke_handler(tauri::generate_handler![analyze, klines, tickers, krw, store_get, store_set, app_info, live_open, live_watch, shortcut_set])
+        .invoke_handler(tauri::generate_handler![analyze, klines, klines_range, tickers, krw, store_get, store_set, app_info, live_open, live_watch, shortcut_set])
         .run(tauri::generate_context!())
         .expect("실행 실패");
 }

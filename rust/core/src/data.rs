@@ -194,6 +194,89 @@ pub fn klines(sym: &str, tf: &str, limit: usize) -> Result<(Vec<Candle>, String)
 }
 
 /// USDT 마켓 코인 목록 (거래대금 순)
+/// 꺼져 있던 동안 따라잡기용: 시작~끝 사이 봉을 모두 받는다 (1m·15m·1h·4h, 최대 20쪽 × 1000개)
+pub fn klines_range(sym: &str, iv: &str, start: f64, end: f64) -> Result<(Vec<Candle>, String), String> {
+    if !valid_sym(sym) {
+        return Err("코인 이름이 올바르지 않아요".into());
+    }
+    let ms = match iv {
+        "1m" => 60_000.0,
+        "15m" => 900_000.0,
+        "1h" => 3_600_000.0,
+        "4h" => 14_400_000.0,
+        _ => return Err("지원하지 않는 봉 단위예요".into()),
+    };
+    if !(start.is_finite() && end.is_finite() && end > start) {
+        return Err("기간이 올바르지 않아요".into());
+    }
+    let mut errs = vec![];
+    for host in ["https://api.binance.com", "https://data-api.binance.vision"] {
+        let mut all: Vec<Candle> = vec![];
+        let mut from = (start / ms).floor() * ms;
+        let mut ok = true;
+        for _ in 0..20 {
+            match get(&format!("{}/api/v3/klines?symbol={}&interval={}&startTime={}&endTime={}&limit=1000", host, sym, iv, from as i64, end as i64)) {
+                Ok(v) => {
+                    let k = parse_binance(&v);
+                    let n = k.len();
+                    if n == 0 && !v.is_array() {
+                        errs.push(format!("바이낸스: {}", short(&v.to_string())));
+                        ok = false;
+                        break;
+                    }
+                    let last = k.last().map(|c| c.t).unwrap_or(end);
+                    all.extend(k);
+                    if n < 1000 || last + ms > end {
+                        break;
+                    }
+                    from = last + ms;
+                }
+                Err(e) => {
+                    errs.push(format!("바이낸스: {}", e));
+                    ok = false;
+                    break;
+                }
+            }
+        }
+        if ok {
+            return Ok((clean(all), if host.contains("vision") { "바이낸스 미러".into() } else { "바이낸스".into() }));
+        }
+    }
+    let code = match iv {
+        "1m" => "1",
+        "15m" => "15",
+        "1h" => "60",
+        _ => "240",
+    };
+    let mut all: Vec<Candle> = vec![];
+    let mut to = end;
+    for _ in 0..20 {
+        match get(&format!("https://api.bybit.com/v5/market/kline?category=spot&symbol={}&interval={}&start={}&end={}&limit=1000", sym, code, start as i64, to as i64)) {
+            Ok(v) => {
+                let k = parse_bybit(&v);
+                if k.is_empty() {
+                    break;
+                }
+                let first = k[0].t;
+                let n = k.len();
+                all.extend(k);
+                if n < 1000 || first - ms < start {
+                    break;
+                }
+                to = first - 1.0;
+            }
+            Err(e) => {
+                errs.push(format!("바이비트: {}", e));
+                return Err(errs.join(" · "));
+            }
+        }
+    }
+    if all.is_empty() {
+        return Err(if errs.is_empty() { "그 기간의 시세가 없어요".into() } else { errs.join(" · ") });
+    }
+    Ok((clean(all), "바이비트".into()))
+}
+
 pub fn tickers() -> Result<Value, String> {
     let mut rows: Vec<(String, f64, f64, f64)> = vec![];
     let mut src = String::new();

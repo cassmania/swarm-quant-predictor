@@ -201,6 +201,62 @@ button.sell{background:#3a1020;border-color:#7a2a3c;color:var(--down);font-weigh
 .gauge i{display:block;height:100%} .gauge .gu{background:var(--up)} .gauge .gd{background:var(--down)}
 .gauge:after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:#fff}
 .gtxt{display:flex;justify-content:space-between;font-size:12.5px;margin-top:4px;font-weight:700}
+.ppresume{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid #7c3aed;background:#1d1236;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:12.5px;color:#e9d5ff}
+.ppresume button{flex:none}
+.ppbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0;font-size:12.5px}
+.ppbar #ppSum{margin-right:auto}
+.pptabs{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.pptabs button{border:0;border-radius:0;background:transparent;padding:4px 12px;font-size:12px}
+.pptabs button.on{background:#3b1d7a;color:#fff}
+.pptable td,.pptable th{white-space:nowrap}
+.pptable td small{display:block;color:var(--dim);font-size:10.5px}
+.pptable .acts{display:flex;gap:4px}
+.pptable .acts button{padding:2px 7px;font-size:11px}
+.pptable .acts .rev{color:var(--down)}
+.pptable tr.edit td{background:#160d2a;font-family:var(--sans)}
+.pptable tr.edit input{width:90px;text-align:right;font-family:var(--mono)}
+.side{display:inline-block;border-radius:5px;padding:1px 7px;font-size:10.5px;font-weight:700}
+.side.L{background:#0b3326;color:var(--up)}.side.S{background:#3a1020;color:var(--down)}
+.tg{position:relative;display:inline-block;width:38px;height:20px;flex:none}
+.tg input{opacity:0;width:0;height:0}
+.tg i{position:absolute;inset:0;border-radius:20px;background:#3a3050;cursor:pointer;transition:.15s}
+.tg i:before{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;border-radius:50%;background:#cbd5e1;transition:.15s}
+.tg input:checked+i{background:#7c3aed}.tg input:checked+i:before{transform:translateX(18px);background:#fff}
+.tg input:disabled+i{opacity:.4;cursor:not-allowed}
+.aicfg{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-top:8px}
+@media (max-width:900px){.aicfg{grid-template-columns:1fr}}
+.cfgrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #1d1433;font-size:12.5px}
+.cfgrow small{display:block;color:var(--dim);font-size:10.5px}
+.cfgv{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.cfgv input{width:110px;text-align:right;font-family:var(--mono)}
+.step{display:inline-flex;align-items:center}
+.step button{padding:2px 10px;font-size:14px;line-height:18px}
+.step input{width:64px;text-align:center;font-family:var(--mono)}
+input.wide{width:100%;accent-color:#8b5cf6}
+.cfgh{font-weight:700;color:var(--accent2);font-size:12.5px;margin:10px 0 4px}
+.rad{display:flex;align-items:center;gap:6px;font-size:12.5px;margin:4px 0;color:var(--text)}
+.rad input[type=text]{width:60px;text-align:right;font-family:var(--mono)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips span{display:inline-flex;align-items:center;gap:4px;border:1px solid #4c3a7a;background:#1d1236;border-radius:12px;padding:2px 4px 2px 9px;font-size:11.5px}
+.chips span b{font-weight:600}
+.chips span button{padding:0 5px;font-size:11px;line-height:14px;border-radius:10px}
+.tagb{font-size:11px;border:1px solid var(--line);border-radius:10px;padding:1px 8px;color:var(--muted)}
+.oform{display:flex;flex-direction:column;gap:6px;font-size:12.5px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;padding:6px}
+.seg button.on{background:#3b1d7a;color:#fff;font-weight:700}
+.ofield{display:flex;flex-direction:column;gap:3px;color:var(--muted);font-size:11.5px}
+.ofield small{color:var(--dim);font-size:10.5px}
+.ofield input{width:100%;box-sizing:border-box;text-align:right;font-family:var(--mono)}
+.ofield input:disabled{opacity:.6}
+.oticks{display:flex;justify-content:space-between;color:var(--dim);font-size:10.5px;margin-top:-4px}
+.orow2{display:flex;justify-content:space-between;gap:8px;font-size:11.5px}
+.obtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button.big{padding:9px;font-size:13.5px;border-radius:20px}
+.feebox{border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:11.5px;line-height:1.55}
+.wallet{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;font-size:12.5px}
+.wallet span{color:var(--muted);font-family:var(--sans)}
+.wallet b{text-align:right}
 </style>
 </head>
 <body>
@@ -282,50 +338,95 @@ button.sell{background:#3a1020;border-color:#7a2a3c;color:var(--down);font-weigh
     <div id="hmTable"></div>
   </div>
 
-  <div class="panel s7">
-    <div class="ph"><h3>모의 투자 (가상 자금)</h3><span class="sub">진짜 주문 없음 · 거래소 계정 연결 없음 · 수수료 0.05% 반영</span><span class="right mono" id="ppInfo"></span></div>
-    <div class="easy"><b>진짜 돈이 아닌 가상 자금</b>으로 연습해요. <b>▶ AI 자동 투자 실행</b>을 누르면 AI가 예측을 보고 스스로 사고팔아요. 손익은 수수료를 이미 뺀 값이에요.</div>
+  <div class="panel s12" id="ppPanel">
+    <div class="ph"><h3>모의 포지션 (가상 자금)</h3><span class="sub">진짜 주문 없음 · 거래소 키 연결 없음 · 수수료 0.04% (진입·청산 양쪽)</span><span class="right mono" id="ppInfo"></span></div>
+    <div class="easy"><b>진짜 돈이 아닌 가상 자금</b>으로 연습해요. 가격은 바이낸스 실제 시세(현물)를 쓰고, 레버리지·강제 청산은 USDT 무기한 선물처럼 계산해요. <b>페이지를 닫아도 잔고·포지션·주문·설정이 그대로 남고</b>, 다시 열면 닫혀 있던 동안의 가격으로 손절·익절·청산·지정가 체결을 따라잡아요.</div>
     <div id="ppSetup">
-      <div class="pprow">시작 금액(달러) <input type="text" id="ppAmt" value="1,000,000" inputmode="numeric"> <button id="ppStart" class="primary">모의 투자 시작</button></div>
+      <div class="pprow">시작 금액(USDT) <input type="text" id="ppAmt" value="1,000,000" inputmode="numeric"> <button id="ppStart" class="primary">모의 투자 시작</button></div>
       <div class="pprow">
-        <button class="amt" data-v="10000">1만</button><button class="amt" data-v="100000">10만</button><button class="amt" data-v="1000000">100만</button><button class="amt" data-v="10000000">1000만</button>
+        <button class="amt" data-v="10000">1만</button><button class="amt" data-v="100000">10만</button><button class="amt" data-v="1000000">100만</button><button class="amt" data-v="10000000">1000만</button><button class="amt" data-v="100000000">1억</button>
         <span class="dim">원하는 금액을 직접 넣거나 골라서 시작하세요. 진짜 돈이 아니에요.</span></div>
     </div>
     <div id="ppMain" style="display:none">
-      <div class="ppstats mono" id="ppStats"></div>
-      <canvas id="cvEq"></canvas>
-      <div class="pprow"><b id="ppSym">—</b> 증거금 <input type="text" id="ppSize" value="10,000" inputmode="numeric"> 달러
-        <select id="ppLev"><option value="1">1배</option><option value="2">2배</option><option value="3">3배</option><option value="5">5배</option><option value="10">10배</option></select>
-        <button id="ppLong" class="buy">매수 (롱)</button><button id="ppShort" class="sell">매도 (숏)</button><button id="ppClose">이 코인 청산</button></div>
-      <div class="aibox" id="aiBox">
-        <div class="pprow" style="margin:2px 0"><button id="aiRun" class="primary ai">▶ AI 자동 투자 실행</button>
-          <label class="levbox">레버리지 <input type="number" id="aiLev" min="1" max="125" step="1" value="3">배</label>
-          <span class="levq"><button class="lq" data-l="1">1</button><button class="lq" data-l="2">2</button><button class="lq" data-l="3">3</button><button class="lq" data-l="5">5</button><button class="lq" data-l="10">10</button><button class="lq" data-l="20">20</button></span>
-          <span class="aistate" id="aiState"><i class="dotp"></i>멈춤</span></div>
-        <div class="levnote" id="aiLevNote"></div>
-        <div class="dim" style="font-size:11px" id="aiNote"></div>
-        <div class="tscroll"><table style="margin-top:4px"><thead><tr><th>코인</th><th>AI 판단</th><th>점수</th><th>이유</th></tr></thead><tbody id="aiView"></tbody></table></div>
-        <details class="aiadv"><summary>고급 설정 (AI 기준)</summary>
-          <div class="pprow">
-            <label>진입 기준 <select id="aiThr"><option value="0.008">공격적 (0.8%p)</option><option value="0.012" selected>보통 (1.2%p)</option><option value="0.02">신중 (2%p)</option><option value="0.03">아주 신중 (3%p)</option></select></label>
-            <label>한 번 손실 한도 자산의 <select id="aiRisk"><option>0.5</option><option selected>1</option><option>2</option><option>3</option></select>%</label>
-            <label>동시 포지션 <select id="aiMax"><option>1</option><option selected>3</option><option>5</option></select>개</label>
-            <label><input type="checkbox" id="aiValid"> 검증 통과 신호만</label>
-          </div>
-          <div class="dim" style="font-size:11px">진입 기준 = 상승 확률이 50%에서 얼마나 떨어져야 사는지. 손실 한도 = 손절선에 닿았을 때 잃는 돈이 총자산의 몇 %인지(수수료 포함). 레버리지는 위에서 정한 값 그대로 쓰고 AI가 바꾸지 않아요. 레버리지를 올리면 증거금만 줄고, 손절 때 잃는 돈은 같아요.</div>
-        </details>
-        <div class="ailog" id="aiLog"></div>
+      <div class="ppresume" id="ppResume" style="display:none"><span id="ppResumeTxt"></span><button id="ppResumeX">확인</button></div>
+      <div class="ppbar">
+        <span class="mono" id="ppSum"></span>
+        <span class="pptabs"><button data-tab="pos" class="on">활성 <b id="tabPosN">0</b></button><button data-tab="ord">대기주문 <b id="tabOrdN">0</b></button><button data-tab="hist">거래 이력 <b id="tabHistN">0</b></button></span>
+        <button id="ppCloseAll">전체 시장가 청산</button><button id="ppRefresh">새로고침</button>
       </div>
-      <div class="tscroll"><table style="margin-top:6px"><thead><tr><th>코인</th><th>방향</th><th>수량</th><th>진입가</th><th>현재가</th><th>손익</th><th>수익률</th><th>강제 청산가</th><th>손절 / 익절</th><th></th></tr></thead><tbody id="ppPos"></tbody></table></div>
-      <div class="pprow"><button id="ppReset">초기화 (금액 다시 정하기)</button><span class="dim" id="ppNote"></span></div>
+      <div class="tscroll pptab" id="tabPos"><table class="pptable"><thead><tr><th>코인</th><th>방향</th><th>레버리지</th><th>포지션 크기</th><th>진입가</th><th>현재가</th><th>청산가</th><th>투입 마진</th><th>자동 마진</th><th>손절 / 익절</th><th>미실현 손익</th><th>액션</th></tr></thead><tbody id="ppPos"></tbody></table></div>
+      <div class="tscroll pptab" id="tabOrd" style="display:none"><table class="pptable"><thead><tr><th>주문 시각</th><th>코인</th><th>방향</th><th>지정가</th><th>현재가</th><th>수량</th><th>증거금</th><th>레버리지</th><th>옵션</th><th></th></tr></thead><tbody id="ppOrd"></tbody></table></div>
+      <div class="tscroll pptab hist" id="tabHist" style="display:none"><table class="pptable"><thead><tr><th>청산 시각</th><th>코인</th><th>방향</th><th>진입 → 청산</th><th>손익 (수수료 뺀 값)</th><th>사유</th></tr></thead><tbody id="ppHist"></tbody></table><div class="dim mono" id="ppHistInfo" style="font-size:11px;margin-top:4px"></div></div>
+      <div class="dim" id="ppNote" style="font-size:12px;min-height:16px;margin-top:4px"></div>
     </div>
   </div>
-  <div class="panel s5">
-    <div class="ph"><h3>모의 거래 내역</h3><span class="right mono" id="ppHistInfo"></span></div>
-    <div class="easy">끝난 거래 목록이에요. 손익은 <b>수수료를 뺀 실제 결과</b>예요.</div>
-    <div class="hist"><table><thead><tr><th>청산 시각</th><th>코인</th><th>방향</th><th>진입 → 청산</th><th>손익 (수수료 뺀 값)</th><th>사유</th></tr></thead><tbody id="ppHist"></tbody></table></div>
+
+  <div class="panel s8 pponly" id="aiPanel" style="display:none">
+    <div class="ph"><h3>AI 자동매매 세부 설정</h3><span class="sub">가상 자금 · 설정은 저장돼요</span></div>
+    <div class="aibox" id="aiBox">
+      <div class="pprow" style="margin:2px 0"><button id="aiRun" class="primary ai">▶ AI 자동 투자 실행</button><span class="aistate" id="aiState"><i class="dotp"></i>멈춤</span></div>
+      <div class="dim" style="font-size:11px" id="aiNote"></div>
+    </div>
+    <div class="aicfg">
+      <div class="aicol">
+        <div class="cfgrow"><span>진입 증거금 <small>한 번 들어갈 때 쓰는 돈</small></span><span class="cfgv"><input type="text" id="aiMUsd" inputmode="numeric"> USDT · <b id="aiMPctTxt">5%</b></span></div>
+        <input type="range" id="aiMPct" min="0.1" max="100" step="0.1" value="5" class="wide">
+        <div class="cfgrow"><span>레버리지 <small>AI가 이 값 그대로 써요</small></span><span class="cfgv"><select id="aiLev"></select></span></div>
+        <div class="cfgrow"><span>동일 코인 중복 진입 방지 <small>이미 포지션이 있는 코인은 더 안 사요</small></span><label class="tg"><input type="checkbox" id="aiNoDup"><i></i></label></div>
+        <div class="cfgrow"><span>실효 고정 <small>AI 포지션의 자동 마진 추가를 막아요 (직접 추가는 돼요)</small></span><label class="tg"><input type="checkbox" id="aiFixEff"><i></i></label></div>
+        <div class="cfgrow"><span>최대 포지션 수 <small>1~100</small></span><span class="step"><button data-st="aiMax" data-d="-1">−</button><input type="text" id="aiMax" inputmode="numeric"><button data-st="aiMax" data-d="1">+</button></span></div>
+        <div class="cfgrow"><span>종목별 재진입 쿨다운 <small>초 · 사고판 뒤 같은 코인을 다시 사기까지</small></span><span class="step"><button data-st="aiCd" data-d="-30">−</button><input type="text" id="aiCd" inputmode="numeric"><button data-st="aiCd" data-d="30">+</button></span></div>
+      </div>
+      <div class="aicol">
+        <div class="cfgh">익절 설정 (Take Profit)</div>
+        <label class="rad"><input type="radio" name="aiTp" value="ai"> AI 자동 계산 (신호 목표가)</label>
+        <label class="rad"><input type="radio" name="aiTp" value="pct"> 수동: 진입가 대비 + <input type="text" id="aiTpPct" inputmode="decimal"> %</label>
+        <div class="cfgh">손절 설정 (Stop Loss)</div>
+        <label class="rad"><input type="radio" name="aiSl" value="ai"> AI 자동 계산 (신호 손절가)</label>
+        <label class="rad"><input type="radio" name="aiSl" value="pct"> 수동: 진입가 대비 − <input type="text" id="aiSlPct" inputmode="decimal"> %</label>
+        <div class="dim" style="font-size:11px;margin-top:4px" id="aiTpSlNote"></div>
+        <div class="cfgh">AI가 고르는 코인 <small class="dim" id="aiCoinN"></small></div>
+        <div class="chips" id="aiCoins"></div>
+        <div class="pprow" style="margin:4px 0"><input type="text" id="aiAdd" placeholder="코인 추가 (예: PEPE)" style="width:150px;text-align:left"><button id="aiAddBtn">추가</button><button id="aiMajor">주요 20개</button><button id="aiFavs">즐겨찾기 넣기</button></div>
+      </div>
+    </div>
+    <details class="aiadv"><summary>고급 설정 (AI 진입 기준)</summary>
+      <div class="pprow">
+        <label>진입 기준 <select id="aiThr"><option value="0.008">공격적 (0.8%p)</option><option value="0.012" selected>보통 (1.2%p)</option><option value="0.02">신중 (2%p)</option><option value="0.03">아주 신중 (3%p)</option></select></label>
+        <label><input type="checkbox" id="aiValid"> 검증 통과 신호만</label>
+      </div>
+      <div class="dim" style="font-size:11px">진입 기준 = 상승 확률이 50%에서 얼마나 떨어져야 사는지. AI 포지션은 신호가 반대로 바뀌거나 3봉 동안 안 움직이면 스스로 정리하고, 수익이 손절 폭의 80%에 닿으면 손절선을 본전으로 올려요.</div>
+    </details>
+    <div class="tscroll"><table style="margin-top:6px"><thead><tr><th>코인</th><th>AI 판단</th><th>점수</th><th>이유</th></tr></thead><tbody id="aiView"></tbody></table></div>
+    <div class="ailog" id="aiLog"></div>
   </div>
 
+  <div class="panel s4 pponly" id="ordPanel" style="display:none">
+    <div class="ph"><h3>주문</h3><span class="tagb">격리</span><span class="right" id="oSym">—</span></div>
+    <div class="oform">
+      <div class="pprow" style="margin:2px 0"><select id="oLev"></select><span class="dim" style="font-size:11px">레버리지</span></div>
+      <div class="seg"><button data-ot="limit">지정가</button><button data-ot="market" class="on">시장가</button></div>
+      <div class="orow">가용 <b class="mono" id="oAvail">—</b> USDT</div>
+      <label class="ofield">수량(USDT) <small>거래 규모 = 증거금 × 레버리지</small><input type="text" id="oNot" inputmode="decimal" value="0"></label>
+      <label class="ofield">증거금(USDT)<input type="text" id="oMar" inputmode="decimal" value="1000"></label>
+      <label class="ofield">수량(계약) <small>코인 개수</small><input type="text" id="oQty" inputmode="decimal" value="0"></label>
+      <label class="ofield">가격<input type="text" id="oPx" inputmode="decimal" disabled></label>
+      <input type="range" id="oPct" min="0" max="100" step="1" value="0" class="wide">
+      <div class="oticks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+      <div class="orow2"><span>최대 롱 <b class="mono" id="oMaxL">—</b></span><span>최대 숏 <b class="mono" id="oMaxS">—</b></span></div>
+      <label class="rad"><input type="checkbox" id="oReduce"> 리듀스 온리 (가진 포지션 줄이기만)</label>
+      <label class="rad"><input type="checkbox" id="oTpsl"> TP/SL (익절·손절 같이 걸기)</label>
+      <div id="oTpslBox" style="display:none" class="pprow">익절 + <input type="text" id="oTp" inputmode="decimal" value="2" style="width:56px"> % · 손절 − <input type="text" id="oSl" inputmode="decimal" value="1" style="width:56px"> %</div>
+      <div class="obtns"><button id="oBuy" class="buy big">매수/롱</button><button id="oSell" class="sell big">매도/숏</button></div>
+      <div class="orow2 dim"><span>증거금 <b class="mono" id="oMarL">0</b></span><span>증거금 <b class="mono" id="oMarS">0</b></span></div>
+      <div class="feebox"><b>수수료율</b><br>Maker 0.04% / Taker 0.04%<br><span class="dim">진입·청산 양쪽 반영 (모의)</span></div>
+    </div>
+    <div class="ph" style="margin-top:12px"><h3>지갑</h3><span class="sub">USDT · 모의</span></div>
+    <div class="wallet mono" id="ppWallet"></div>
+    <div class="ppstats mono" id="ppStats"></div>
+    <canvas id="cvEq"></canvas>
+    <div class="pprow"><button id="ppReset">모의자금 리셋</button><span class="dim" style="font-size:11px">잔고·포지션·기록을 지우고 시작 금액을 다시 정해요</span></div>
+  </div>
   <div class="panel s7">
     <div class="ph"><h3>예측 vs 실제 차트</h3><span class="sub">왼쪽 캔들 = 실제로 움직인 가격 · 오른쪽 노란 표시 = 그 봉이 시작될 때 낸 예측</span>
       <span class="right"><select id="accView"><option value="arrow">캔들 + 예측 표시</option><option value="line">선으로 겹쳐 보기</option></select> <select id="accSrc"><option value="bt">백테스트</option><option value="live">실시간 기록</option></select></span></div>
@@ -369,7 +470,7 @@ button.sell{background:#3a1020;border-color:#7a2a3c;color:var(--down);font-weigh
       <p><b>5. 몬테카를로</b> · 위 모델로 앞으로 24봉 경로를 수천 개 만듭니다. 충격은 실제 표준화 잔차를 다시 뽑아 두꺼운 꼬리를 살립니다.</p>
       <p><b>6. 에이전트 군집</b> · 추세추종·역추세·거래량·국면분석·퀀트·군중추종·청개구리·리스크관리 성향의 가상 트레이더 수천 명이 지표를 보고 첫 의견을 낸 뒤, 작은 세상 연결망에서 이웃 의견을 듣고 고집만큼 자기 의견을 지키며 라운드마다 바뀝니다(프리드킨–존슨 모델). 마지막 평균 믿음을 학습 구간에서 맞춘 비율로 확률로 바꿉니다.</p>
       <p><b>합치기</b> · 마지막 240봉은 학습에 쓰지 않고 남겨 두었다가 각 모델이 실제로 얼마나 맞혔는지(표본 밖 적중률·브라이어 점수)를 잽니다. 그 성적으로 베이즈 모델 평균 가중치를 정해 최종 상승 확률 P(UP)을 냅니다. 90% 구간은 가중치를 300번 다시뽑기해서 구합니다. 표본 밖 교차검증에서 우연보다 낫다는 근거가 없으면 방향을 말하지 않고 "관망"으로 표시합니다.</p>
-      <p><b>모의 투자</b> · 직접 정한 가상 금액으로 매수(롱)·매도(숏)를 연습합니다. 자동 매매를 켜면 새 봉이 마감될 때마다 상승 확률이 기준보다 높으면 매수, 낮으면 매도합니다. 수수료 0.05%와 레버리지 강제 청산을 반영하고, 자산·손익·승률·최대 낙폭을 기록합니다. 진짜 주문은 나가지 않습니다.</p>
+      <p><b>모의 투자</b> · 직접 정한 가상 금액으로 매수(롱)·매도(숏)를 연습합니다. 자동 매매를 켜면 새 봉이 마감될 때마다 상승 확률이 기준보다 높으면 매수, 낮으면 매도합니다. 수수료 0.04%와 레버리지 강제 청산을 반영하고, 자산·손익·승률·최대 낙폭을 기록합니다. 진짜 주문은 나가지 않습니다.</p>
       <p><b>정확도 측정</b> · 봉마다 낸 예측(상승 확률과 다음 종가의 중앙값·범위)을 봉이 끝난 뒤 실제 종가와 비교해 방향 적중률, 평균 오차, 범위 적중률, 브라이어 점수를 봉 단위별로 쌓습니다. 백테스트는 지난 봉들을 그 시점까지의 데이터만으로 하나씩 다시 예측해서 같은 점수를 냅니다.</p>
       <p><b>실시간 적정 확률</b> · 봉이 진행되면 지금까지 오른/내린 만큼과 남은 시간을 반영해 "이 봉이 시작가보다 높게 끝날 확률"을 매초 다시 계산합니다.</p>
       <p class="warn">짧은 봉의 방향은 거의 동전 던지기에 가깝습니다. 이 화면은 확률 모델을 공부하고 시각화하는 도구이며 투자 조언이 아닙니다. 주문·베팅·지갑 기능은 없습니다.</p>
