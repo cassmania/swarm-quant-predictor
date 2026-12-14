@@ -847,11 +847,13 @@ fn fit_logistic(xs: &[f64], ys: &[f64]) -> Cal {
             break;
         }
     }
-    Cal { k: clamp(k, 0.5, 4.0), c, raw: k }
+    Cal { k: clamp(k, 0.0, 4.0), c, raw: k } // 하한 0: 군집 의견에 예측력이 없으면 50%로 둔다
 }
 
 /* ---------- 전체 분석 ---------- */
-pub const MODEL_IDS: [&str; 6] = ["kalman", "garch", "hmm", "bayes", "mc", "swarm"];
+pub const MODEL_IDS: [&str; NM] = ["kalman", "garch", "hmm", "bayes", "mc", "swarm", "base"];
+const NM: usize = 7;
+const BASE_N: usize = 100; // 기본률: 최근 100봉의 상승 비율
 
 #[derive(Clone, Copy, Debug)]
 pub struct Candle {
@@ -1020,7 +1022,9 @@ pub fn analyze(k: &[Candle], opt: &Opt) -> Result<Value, String> {
     let ftr = run_filters(&d, &ptr);
     let vm_tr = vol_mult(&ptr.hmm);
     let z_tr = z_pool_of(&ftr.gar.z[..n_tr]);
-    let ys: Vec<i8> = d.r.iter().map(|&x| if x > 0.0 { 1 } else if x < 0.0 { 0 } else { -1 }).collect();
+    // 정답 = 다음 봉이 시가보다 높게 끝났는가 (화면·정확도 기록과 같은 기준)
+    let ys: Vec<i8> = (0..m).map(|i| { let (o, c) = (d.o[i + 1], d.c[i + 1]); if c > o { 1 } else if c < o { 0 } else { -1 } }).collect();
+    let base_p: Vec<f64> = (0..=m).map(|i| { let (mut u, mut n) = (0.0, 0.0); for &y in &ys[i.saturating_sub(BASE_N)..i] { if y >= 0 { n += 1.0; u += y as f64; } } (u + 1.0) / (n + 2.0) }).collect();
     let bt_s = swarm_build(240, seed + 7.0);
     let cal_from = 30.max(n_tr.saturating_sub(200));
     let (mut cx, mut cy) = (vec![], vec![]);
@@ -1033,7 +1037,7 @@ pub fn analyze(k: &[Candle], opt: &Opt) -> Result<Value, String> {
         cy.push(ys[i] as f64);
     }
     let cal = fit_logistic(&cx, &cy);
-    let mut test_p: Vec<Vec<f64>> = vec![vec![0.0; tt]; 6];
+    let mut test_p: Vec<Vec<f64>> = vec![vec![0.0; tt]; NM];
     let mut test_y = vec![0i8; tt];
     for j in 0..tt {
         let i = n_tr + j;
@@ -1045,25 +1049,39 @@ pub fn analyze(k: &[Candle], opt: &Opt) -> Result<Value, String> {
         test_p[4][j] = mc_step_prob(&mc_state_at(&ftr, &ptr, i, &z_tr, vm_tr), 600, seed + 31.0 * i as f64);
         let s = signals_at(&d, &ftr, &ptr, i, false);
         test_p[5][j] = sigmoid(cal.k * swarm_run(&bt_s, &s.sig, 12, seed + i as f64, s.volz, false).mean + cal.c);
+        test_p[6][j] = base_p[i];
     }
-    let mets: Vec<Met> = (0..6).map(|q| metrics(&test_p[q], &test_y)).collect();
+    let mets: Vec<Met> = (0..NM).map(|q| metrics(&test_p[q], &test_y)).collect();
     let tau = 0.5;
     let lls: Vec<f64> = mets.iter().map(|x| x.ll).collect();
     let w = bma_weights(&lls, tau);
     let half = tt / 2;
-    let ll_of = |s: usize, e: usize| -> Vec<f64> { (0..6).map(|q| metrics(&test_p[q][s..e], &test_y[s..e]).ll).collect() };
+    let ll_of = |s: usize, e: usize| -> Vec<f64> { (0..NM).map(|q| metrics(&test_p[q][s..e], &test_y[s..e]).ll).collect() };
     let w1 = bma_weights(&ll_of(0, half), tau);
     let w2 = bma_weights(&ll_of(half, tt), tau);
     let mut ens_p = vec![0.0; tt];
     for j in 0..tt {
         let ww = if j < half { &w2 } else { &w1 };
         let mut a = 0.0;
-        for q in 0..6 {
+        for q in 0..NM {
             a += ww[q] * test_p[q][j];
         }
         ens_p[j] = a;
     }
     let met_ens = metrics(&ens_p, &test_y);
+    // 디볼드–마리아노: 종합 예측이 기본률보다 브라이어가 뚜렷이 낮은가 (z ≥ 2)
+    let (mut dn, mut ds, mut dss) = (0.0f64, 0.0, 0.0);
+    for j in 0..tt {
+        if test_y[j] < 0 {
+            continue;
+        }
+        let y = test_y[j] as f64;
+        let dd = (test_p[6][j] - y).powi(2) - (ens_p[j] - y).powi(2);
+        dn += 1.0;
+        ds += dd;
+        dss += dd * dd;
+    }
+    let dm = if dn > 1.0 { let mu = ds / dn; mu / ((dss / dn - mu * mu).max(1e-12) * dn / (dn - 1.0)).sqrt() * dn.sqrt() } else { 0.0 };
     log.push(("eval".into(), format!("표본 밖 시험 {}봉 · 학습 {}봉 · 군집 확률 변환 계수 k={:.2}", tt, n_tr, cal.k)));
 
     // (2) 전체 데이터로 다시 맞춰 다음 봉 예측
@@ -1146,9 +1164,9 @@ pub fn analyze(k: &[Candle], opt: &Opt) -> Result<Value, String> {
     let last_bull = sw.hist.last().map(|h| h.0).unwrap_or(0.5);
     log.push(("swarm".into(), format!("가상 트레이더 {}명 · {}라운드 · 상승 의견 {:.1}% · 평균 의견 {:.3}", n_agents, rounds, last_bull * 100.0, sw.mean)));
 
-    let live = [f.kal.p_up[m], f.gar.p_up[m], f.hmm.p_up[m], f.bay.p_up[m], p_up1, p_swarm];
+    let live = [f.kal.p_up[m], f.gar.p_up[m], f.hmm.p_up[m], f.bay.p_up[m], p_up1, p_swarm, base_p[m]];
     let mut p_ens = 0.0;
-    for q in 0..6 {
+    for q in 0..NM {
         p_ens += w[q] * live[q];
     }
     // 가중치 불안정성 부트스트랩 → 90% 구간
@@ -1156,20 +1174,20 @@ pub fn analyze(k: &[Candle], opt: &Opt) -> Result<Value, String> {
     let mut boot = Vec::with_capacity(300);
     let ttf = tt as f64;
     for _ in 0..300 {
-        let mut llb = [0.0; 6];
+        let mut llb = [0.0; NM];
         for _ in 0..tt {
             let q = (rb.next() * ttf).floor() as usize;
             if test_y[q] < 0 {
                 continue;
             }
-            for mi in 0..6 {
+            for mi in 0..NM {
                 let pp = clamp(test_p[mi][q], 1e-4, 1.0 - 1e-4);
                 llb[mi] += if test_y[q] == 1 { pp.ln() } else { (1.0 - pp).ln() };
             }
         }
         let wb = bma_weights(&llb, tau);
         let mut a = 0.0;
-        for q in 0..6 {
+        for q in 0..NM {
             a += wb[q] * live[q];
         }
         boot.push(a);
@@ -1179,12 +1197,12 @@ pub fn analyze(k: &[Candle], opt: &Opt) -> Result<Value, String> {
     sort_f(&mut ps);
     let ci_lo = quantile(&boot, 0.05).min(ps[1]);
     let ci_hi = quantile(&boot, 0.95).max(ps[ps.len() - 2]);
-    let skill = met_ens.bss > 0.0;
+    let skill = dm >= 2.0;
     let decision = if ci_lo > 0.5 && skill { "up" } else if ci_hi < 0.5 && skill { "down" } else { "flat" };
     let why = if decision != "flat" {
-        if met_ens.hit < 0.53 { "약한 우위: 표본 밖 적중률이 53% 미만" } else { "표본 밖 검증과 모델 의견이 같은 방향" }
+        if met_ens.hit < 0.53 { "약한 우위: 표본 밖 적중률이 53% 미만" } else { "표본 밖 검증에서 기본률보다 뚜렷이 나음" }
     } else if !skill {
-        "표본 밖 교차검증에서 우연(50%)보다 낫다는 근거가 없음"
+        "표본 밖 검증에서 기본률(최근 상승 비율)보다 낫다는 근거가 부족함"
     } else {
         "모델 의견 범위가 50%를 걸쳐 있음"
     };
@@ -1193,14 +1211,17 @@ pub fn analyze(k: &[Candle], opt: &Opt) -> Result<Value, String> {
     let ms = t0.elapsed().as_secs_f64() * 1000.0;
     log.push(("report".into(), format!("종합 상승 확률 {:.3} (90% {:.3}–{:.3}) · 판단 {} · {:.0}ms · Rust 엔진", p_ens, ci_lo, ci_hi, if decision == "up" { "상승 우위" } else if decision == "down" { "하락 우위" } else { "관망" }, ms)));
 
-    let live_j = json!({ "kalman": live[0], "garch": live[1], "hmm": live[2], "bayes": live[3], "mc": live[4], "swarm": live[5] });
+    let live_j = json!({ "kalman": live[0], "garch": live[1], "hmm": live[2], "bayes": live[3], "mc": live[4], "swarm": live[5], "base": live[6] });
     let mut met_j = serde_json::Map::new();
     let mut w_j = serde_json::Map::new();
-    for q in 0..6 {
+    for q in 0..NM {
         met_j.insert(MODEL_IDS[q].into(), met_json(&mets[q]));
         w_j.insert(MODEL_IDS[q].into(), json!(w[q]));
     }
-    met_j.insert("ensemble".into(), met_json(&met_ens));
+    let mut ej = met_json(&met_ens);
+    ej["dm"] = json!(dm);
+    ej["brBase"] = json!(mets[6].brier);
+    met_j.insert("ensemble".into(), ej);
     let band_j: Vec<Value> = band.iter().map(|b| json!(b)).collect();
     if opt.lite {
         return Ok(json!({ "lite": true, "m": m, "T": tt, "pEns": p_ens, "ciLo": ci_lo, "ciHi": ci_hi, "decision": decision, "why": why, "live": live_j, "met": met_j, "sigNext": f.gar.sig[m], "mc": { "H": hz, "band": band_j, "cur": cur, "pUp1": p_up1 }, "ms": ms }));

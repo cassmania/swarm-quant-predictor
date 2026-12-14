@@ -266,7 +266,7 @@ const Q = (() => {
       gk -= 0.5 * k; hkk += 0.5; // 약한 규제
       const dk = gk / hkk; k += dk; if (Math.abs(dk) < 1e-8) break; // 절편 없이 기울기만 (기본 상승률이 군집 의견인 척하지 않도록)
     }
-    return { k: clamp(k, 0.5, 4), c, raw: k };
+    return { k: clamp(k, 0, 4), c, raw: k }; // 하한 0: 군집 의견에 예측력이 없으면 50%로 둔다
   }
 
   /* ---------- 전체 분석 ---------- */
@@ -277,7 +277,9 @@ const Q = (() => {
     { id: "bayes", name: "베이즈 추론", short: "Bayes" },
     { id: "mc", name: "몬테카를로", short: "MC" },
     { id: "swarm", name: "에이전트 군집", short: "Swarm" },
+    { id: "base", name: "기본률(최근 상승 비율)", short: "Base" },
   ];
+  const BASE_N = 100; // 기본률: 최근 100봉의 상승 비율
 
   function prep(candles, vwapN) {
     const o = candles.map((k) => k.o), h = candles.map((k) => k.h), l = candles.map((k) => k.l), c = candles.map((k) => k.c), v = candles.map((k) => k.v);
@@ -332,7 +334,9 @@ const Q = (() => {
     // (1) 학습 구간으로만 파라미터 → 시험 구간 평가 (표본 밖)
     const Ptr = fitAll(D, nTr), Ftr = runFilters(D, Ptr);
     const vmTr = volMult(Ptr.hmm), zTr = zPoolOf(Ftr.gar.z, 0, nTr);
-    const ys = new Int8Array(m); for (let i = 0; i < m; i++) ys[i] = D.r[i] > 0 ? 1 : D.r[i] < 0 ? 0 : -1;
+    // 정답 = 다음 봉이 시가보다 높게 끝났는가 (화면·정확도 기록과 같은 기준)
+    const ys = new Int8Array(m); for (let i = 0; i < m; i++) { const o = D.o[i + 1], c = D.c[i + 1]; ys[i] = c > o ? 1 : c < o ? 0 : -1; }
+    const baseP = new Float64Array(m + 1); for (let i = 0; i <= m; i++) { let u = 0, n = 0; for (let q = Math.max(0, i - BASE_N); q < i; q++) if (ys[q] >= 0) { n++; u += ys[q]; } baseP[i] = (u + 1) / (n + 2); }
     const btS = swarmBuild(240, seed + 7);
     const calFrom = Math.max(30, nTr - 200), cx = [], cy = [];
     for (let d = calFrom; d < nTr; d++) { if (ys[d] < 0) continue; const s = signalsAt(D, Ftr, Ptr, d); cx.push(swarmRun(btS, s.sig, 12, seed + d, s.volz, false).mean); cy.push(ys[d]); }
@@ -344,6 +348,7 @@ const Q = (() => {
       testP.kalman[j] = Ftr.kal.pUp[d]; testP.garch[j] = Ftr.gar.pUp[d]; testP.hmm[j] = Ftr.hmm.pUp[d]; testP.bayes[j] = Ftr.bay.pUp[d];
       testP.mc[j] = mcStepProb(mcStateAt(Ftr, Ptr, d, zTr, vmTr), 600, seed + 31 * d);
       const s = signalsAt(D, Ftr, Ptr, d); testP.swarm[j] = sigmoid(cal.k * swarmRun(btS, s.sig, 12, seed + d, s.volz, false).mean + cal.c);
+      testP.base[j] = baseP[d];
     }
     const met = {}; MODELS.forEach((M) => (met[M.id] = metrics(testP[M.id], testY)));
     const tau = 0.5, lls = MODELS.map((M) => met[M.id].ll), W = bmaWeights(lls, tau);
@@ -353,6 +358,10 @@ const Q = (() => {
     const w1 = bmaWeights(llOf(0, half), tau), w2 = bmaWeights(llOf(half, T), tau);
     for (let j = 0; j < T; j++) { const w = j < half ? w2 : w1; ensP[j] = MODELS.reduce((a, M, q) => a + w[q] * testP[M.id][j], 0); }
     met.ensemble = metrics(ensP, testY);
+    // 디볼드–마리아노: 종합 예측이 기본률보다 브라이어가 뚜렷이 낮은가 (z ≥ 2)
+    { let n = 0, s = 0, ss = 0; for (let j = 0; j < T; j++) { if (testY[j] < 0) continue; const y = testY[j], dd = (testP.base[j] - y) ** 2 - (ensP[j] - y) ** 2; n++; s += dd; ss += dd * dd; }
+      const mu = n > 1 ? s / n : 0, sd = n > 1 ? Math.sqrt(Math.max(ss / n - mu * mu, 1e-12) * n / (n - 1)) : 1;
+      met.ensemble.dm = n > 1 ? mu / (sd / Math.sqrt(n)) : 0; met.ensemble.brBase = met.base.brier; }
     log.push(["eval", `표본 밖 시험 ${T}봉 · 학습 ${nTr}봉 · 군집 확률 변환 계수 k=${cal.k.toFixed(2)}`]);
 
     // (2) 전체 데이터로 다시 맞춰 다음 봉 예측
@@ -390,7 +399,7 @@ const Q = (() => {
     const pSwarm = sigmoid(cal.k * sw.mean + cal.c);
     log.push(["swarm", `가상 트레이더 ${Nagents}명 · ${rounds}라운드 · 상승 의견 ${(sw.hist[sw.hist.length - 1].bull * 100).toFixed(1)}% · 평균 의견 ${sw.mean.toFixed(3)}`]);
 
-    const live = { kalman: F.kal.pUp[m], garch: F.gar.pUp[m], hmm: F.hmm.pUp[m], bayes: F.bay.pUp[m], mc: mc.pUp1, swarm: pSwarm };
+    const live = { kalman: F.kal.pUp[m], garch: F.gar.pUp[m], hmm: F.hmm.pUp[m], bayes: F.bay.pUp[m], mc: mc.pUp1, swarm: pSwarm, base: baseP[m] };
     const pEns = MODELS.reduce((a, M, q) => a + W[q] * live[M.id], 0);
     // 가중치 불안정성 부트스트랩 → 90% 구간
     const RB = rng(seed + 4242), boot = [];
@@ -402,10 +411,10 @@ const Q = (() => {
     boot.sort((a, b) => a - b); const ps = Object.values(live).sort((a, b) => a - b);
     const ciLo = Math.min(quantile(boot, 0.05), ps[1]), ciHi = Math.max(quantile(boot, 0.95), ps[ps.length - 2]);
     // 판단: 구간이 50%를 벗어나고, 표본 밖 교차검증에서도 기술(Brier < 0.25)이 있을 때만 방향을 말한다
-    const skill = met.ensemble.bss > 0;
+    const skill = met.ensemble.dm >= 2;
     const decision = ciLo > 0.5 && skill ? "up" : ciHi < 0.5 && skill ? "down" : "flat";
-    const why = decision !== "flat" ? (met.ensemble.hit < 0.53 ? "약한 우위: 표본 밖 적중률이 53% 미만" : "표본 밖 검증과 모델 의견이 같은 방향")
-      : !skill ? "표본 밖 교차검증에서 우연(50%)보다 낫다는 근거가 없음" : "모델 의견 범위가 50%를 걸쳐 있음";
+    const why = decision !== "flat" ? (met.ensemble.hit < 0.53 ? "약한 우위: 표본 밖 적중률이 53% 미만" : "표본 밖 검증에서 기본률보다 뚜렷이 나음")
+      : !skill ? "표본 밖 검증에서 기본률(최근 상승 비율)보다 낫다는 근거가 부족함" : "모델 의견 범위가 50%를 걸쳐 있음";
 
     const regimeNow = [F.hmm.filt[(m - 1) * K], F.hmm.filt[(m - 1) * K + 1], F.hmm.filt[(m - 1) * K + 2]];
     const gfc = garchForecast(P.gar, F.gar.sig[m] ** 2, H);

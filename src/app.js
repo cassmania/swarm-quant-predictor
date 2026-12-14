@@ -3,7 +3,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const PCOL = { trend: "#38bdf8", meanrev: "#f472b6", volume: "#fbbf24", regime: "#a78bfa", quant: "#2ee6a6", herd: "#94a3b8", contra: "#fb923c", risk: "#ff5c7a" };
-const MODN = { eval: "검증", kalman: "칼만", garch: "GARCH", hmm: "HMM", bayes: "베이즈", mc: "몬테카를로", swarm: "군집", report: "종합", data: "데이터" };
+const MODN = { eval: "검증", kalman: "칼만", garch: "GARCH", hmm: "HMM", bayes: "베이즈", mc: "몬테카를로", swarm: "군집", base: "기본률", report: "종합", data: "데이터" };
 const REG = [{ n: "횡보", c: "#38bdf8" }, { n: "추세", c: "#a78bfa" }, { n: "패닉", c: "#ff5c7a" }];
 const TFS = [
   { k: "5m", n: "5분", bar: "5분봉", ms: 300000 }, { k: "30m", n: "30분", bar: "30분봉", ms: 1800000 },
@@ -646,7 +646,7 @@ function renderReport() {
   const vWhy = res.decision === "flat" ? (gap < 1.5 ? "확률 차이가 작아요. 오를지 내릴지 거의 반반이에요" : "차이는 있지만 과거 성적이 확실하지 않아 기다려요") : res.decision === "up" ? `오를 확률이 ${(p * 100).toFixed(1)}%로 조금 더 높아요` : `내릴 확률이 ${(100 - p * 100).toFixed(1)}%로 조금 더 높아요`;
   $("verdict").className = "verdict " + res.decision;
   $("verdict").innerHTML = `지금 판단: <span class="${res.decision === "up" ? "up" : res.decision === "down" ? "down" : "warn"}">${res.decision === "up" ? "상승 우위" : res.decision === "down" ? "하락 우위" : "관망"}</span> — ${vWhy}<small>상승 ${(p * 100).toFixed(1)}% · 하락 ${(100 - p * 100).toFixed(1)}% · 투자 권유가 아니에요</small>${magLine(res, f)}`;
-  $("decision").innerHTML = `<span class="muted">모델 근거: ${esc(res.why)}</span><div class="dim" style="font-size:11px;margin-top:3px">종합 교차검증 ${e.n}봉: 적중률 ${pct(e.hit)} · 브라이어 ${e.brier.toFixed(4)} (동전 던지기 0.2500) · 50%와의 차이 ${sgn((p - 0.5) * 100, 1)}%p</div>`;
+  $("decision").innerHTML = `<span class="muted">모델 근거: ${esc(res.why)}</span><div class="dim" style="font-size:11px;margin-top:3px">종합 교차검증 ${e.n}봉: 적중률 ${pct(e.hit)} · 브라이어 ${e.brier.toFixed(4)} (기본률 ${isFinite(e.brBase) ? e.brBase.toFixed(4) : "—"} · 차이 z ${isFinite(e.dm) ? e.dm.toFixed(2) : "—"}, 2 이상이어야 방향 판단) · 50%와의 차이 ${sgn((p - 0.5) * 100, 1)}%p</div>`;
   const rows = Q.MODELS.map((M) => {
     const lp = res.live[M.id], mt = res.met[M.id], w = res.weights[M.id];
     return `<tr><td class="name">${M.name}</td><td class="${lp > 0.5 ? "up" : "down"}">${(lp * 100).toFixed(1)}%</td><td class="${mt.hit > 0.5 ? "up" : "down"}">${pct(mt.hit)}</td><td class="${mt.brier < 0.25 ? "up" : "muted"}">${mt.brier.toFixed(4)}</td><td>${pct(w, 0)}<span class="wbar" style="width:${Math.round(w * 60)}px"></span></td></tr>`;
