@@ -1660,7 +1660,7 @@ function renderHero() {
   if (!res) { $("hTf").textContent = `${tfo().bar} · 계산 중…`; return; }
   const f = res.forming, b = res.mc.band[0], d = res.decision, pc = Math.round(Math.max(res.pEns, 1 - res.pEns) * 100);
   $("hTf").textContent = `${tfo().bar}${f ? ` · 이번 봉 ${labelT(f.t)} – ${labelT(nextOpen(f.t))} (한국시간)` : ""}`;
-  $("hPx").textContent = isFinite(res.mc.cur) ? `지금 $${fmtPx(res.mc.cur)}` : "";
+  { const lp = livePx(selC()), cp = isFinite(lp) ? lp : res.mc.cur; $("hPx").textContent = isFinite(cp) ? `지금 $${fmtPx(cp)}` : ""; }
   $("hDirBox").className = "hc " + d;
   $("hDir").className = "hv " + (d === "up" ? "up" : d === "down" ? "down" : "warn");
   $("hDir").textContent = d === "up" ? `▲ 조금 오를 쪽 ${pc}%` : d === "down" ? `▼ 조금 내릴 쪽 ${pc}%` : "◆ 모르겠어요 (반반)";
