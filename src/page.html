@@ -268,7 +268,7 @@ button.big{padding:9px;font-size:13.5px;border-radius:20px}
 .hv{font-size:26px;font-weight:800;line-height:1.25}
 .hv2{font-size:16px;font-weight:700;line-height:1.45}
 .hs{font-size:13px;color:var(--muted);line-height:1.55;margin-top:6px}
-.hc.up{border-color:#2ee6a666;background:#0f2a24}.hc.down{border-color:#ff5c7a66;background:#2c0f1c}.hc.flat{border-color:#fbbf2455;background:#221b0d}
+.hc.up{border-color:#2ee6a666;background:#0f2a24}.hc.down{border-color:#ff5c7a66;background:#2c0f1c}.hc.flat{border-color:#fbbf2455;background:#221b0d}.hero.stale{border:2px solid #f59e0b;background:#2a1d06}.hero.stale #hDir{color:#fbbf24}.hc.stale{border-color:#f59e0b99;background:#241a08}.badge.old{background:#f59e0b;color:#1a1200}
 .meter{position:relative;height:12px;border-radius:7px;background:#2b1d47;margin:4px 0 8px;overflow:hidden}
 .meter i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:linear-gradient(90deg,#fbbf24,#2ee6a6);width:0}
 .meter .c50{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;opacity:.85}
@@ -303,12 +303,12 @@ body.easy .top .ctrls,body.easy #favInfo,body.easy .easyhide{display:none!import
   <div class="search"><input id="q" placeholder="코인 검색 (예: XRP, 리플, DOGE)" autocomplete="off" spellcheck="false"><div class="slist" id="qList"></div></div>
   <span class="dim" id="favInfo" style="font-size:11px">★ 즐겨찾기는 껐다 켜도 남아요</span></div>
 <div class="banner" id="banner"></div>
-<div class="fcbar" id="fcBar"><button id="fcBtn" class="primary">최신 시세 받기</button><label class="fcauto"><input type="checkbox" id="fcAuto"> 1분마다 자동으로 받기</label><span class="dim">claude.ai 페이지는 거래소에 직접 연결할 수 없어서 Firecrawl 커넥터로 받아요 · 한 번에 1크레딧 · 지금 고른 코인·봉 단위만</span><span id="fcMsg" class="mono"></span></div>
+<div class="fcbar" id="fcBar"><button id="fcBtn" class="primary">최신 시세 받기</button><label class="fcauto"><input type="checkbox" id="fcAuto" checked> 자동으로 받기 (켜짐이 기본)</label><span class="dim">claude.ai 페이지는 거래소에 직접 연결할 수 없어서 Firecrawl 커넥터로 받아요 · 열면 바로 받고, 고른 코인은 1분마다·나머지 카드는 10분마다 · 한 번에 1크레딧 · 최신 시세가 없으면 예측과 AI 매매를 멈춰요</span><span id="fcMsg" class="mono"></span></div>
 
 <section class="hero" id="hero">
   <div class="hh"><b id="hCoin">—</b><span id="hTf">계산 중…</span><span class="mono" id="hPx"></span></div>
   <div class="hgrid">
-    <div class="hc flat" id="hDirBox"><div class="hl">① 이번 봉, 오를까 내릴까?</div><div class="hv warn" id="hDir">계산 중…</div><div class="hs" id="hDirSub"></div></div>
+    <div class="hc flat" id="hDirBox"><div class="hl">① 이번 봉, 상승? 하락?</div><div class="hv warn" id="hDir">계산 중…</div><div class="hs" id="hDirSub"></div></div>
     <div class="hc"><div class="hl">② 얼마나 믿을 만한가?</div><div class="meter"><i id="hMeter"></i><span class="c50" style="left:33.3%"></span></div><div class="mlab"><span>40%</span><span>동전 던지기 50%</span><span>70%</span></div><div class="hv2" id="hTrust" style="margin-top:6px">—</div><div class="hs" id="hTrustSub"></div></div>
     <div class="hc"><div class="hl">③ 그럼 뭘 하면 되나?</div><div class="hv2" id="hDo">—</div><div class="hs" id="hRange"></div></div>
   </div>

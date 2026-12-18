@@ -269,7 +269,7 @@ button.big{padding:9px;font-size:13.5px;border-radius:20px}
 .hv{font-size:26px;font-weight:800;line-height:1.25}
 .hv2{font-size:16px;font-weight:700;line-height:1.45}
 .hs{font-size:13px;color:var(--muted);line-height:1.55;margin-top:6px}
-.hc.up{border-color:#2ee6a666;background:#0f2a24}.hc.down{border-color:#ff5c7a66;background:#2c0f1c}.hc.flat{border-color:#fbbf2455;background:#221b0d}
+.hc.up{border-color:#2ee6a666;background:#0f2a24}.hc.down{border-color:#ff5c7a66;background:#2c0f1c}.hc.flat{border-color:#fbbf2455;background:#221b0d}.hero.stale{border:2px solid #f59e0b;background:#2a1d06}.hero.stale #hDir{color:#fbbf24}.hc.stale{border-color:#f59e0b99;background:#241a08}.badge.old{background:#f59e0b;color:#1a1200}
 .meter{position:relative;height:12px;border-radius:7px;background:#2b1d47;margin:4px 0 8px;overflow:hidden}
 .meter i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:linear-gradient(90deg,#fbbf24,#2ee6a6);width:0}
 .meter .c50{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;opacity:.85}
@@ -304,12 +304,12 @@ body.easy .top .ctrls,body.easy #favInfo,body.easy .easyhide{display:none!import
   <div class="search"><input id="q" placeholder="코인 검색 (예: XRP, 리플, DOGE)" autocomplete="off" spellcheck="false"><div class="slist" id="qList"></div></div>
   <span class="dim" id="favInfo" style="font-size:11px">★ 즐겨찾기는 껐다 켜도 남아요</span></div>
 <div class="banner" id="banner"></div>
-<div class="fcbar" id="fcBar"><button id="fcBtn" class="primary">최신 시세 받기</button><label class="fcauto"><input type="checkbox" id="fcAuto"> 1분마다 자동으로 받기</label><span class="dim">claude.ai 페이지는 거래소에 직접 연결할 수 없어서 Firecrawl 커넥터로 받아요 · 한 번에 1크레딧 · 지금 고른 코인·봉 단위만</span><span id="fcMsg" class="mono"></span></div>
+<div class="fcbar" id="fcBar"><button id="fcBtn" class="primary">최신 시세 받기</button><label class="fcauto"><input type="checkbox" id="fcAuto" checked> 자동으로 받기 (켜짐이 기본)</label><span class="dim">claude.ai 페이지는 거래소에 직접 연결할 수 없어서 Firecrawl 커넥터로 받아요 · 열면 바로 받고, 고른 코인은 1분마다·나머지 카드는 10분마다 · 한 번에 1크레딧 · 최신 시세가 없으면 예측과 AI 매매를 멈춰요</span><span id="fcMsg" class="mono"></span></div>
 
 <section class="hero" id="hero">
   <div class="hh"><b id="hCoin">—</b><span id="hTf">계산 중…</span><span class="mono" id="hPx"></span></div>
   <div class="hgrid">
-    <div class="hc flat" id="hDirBox"><div class="hl">① 이번 봉, 오를까 내릴까?</div><div class="hv warn" id="hDir">계산 중…</div><div class="hs" id="hDirSub"></div></div>
+    <div class="hc flat" id="hDirBox"><div class="hl">① 이번 봉, 상승? 하락?</div><div class="hv warn" id="hDir">계산 중…</div><div class="hs" id="hDirSub"></div></div>
     <div class="hc"><div class="hl">② 얼마나 믿을 만한가?</div><div class="meter"><i id="hMeter"></i><span class="c50" style="left:33.3%"></span></div><div class="mlab"><span>40%</span><span>동전 던지기 50%</span><span>70%</span></div><div class="hv2" id="hTrust" style="margin-top:6px">—</div><div class="hs" id="hTrustSub"></div></div>
     <div class="hc"><div class="hl">③ 그럼 뭘 하면 되나?</div><div class="hv2" id="hDo">—</div><div class="hs" id="hRange"></div></div>
   </div>
@@ -1166,10 +1166,10 @@ function calib(r, k) {
   if (Math.abs(z) > CAL.z) {
     const up = z < 0; r.decision = up ? "up" : "down"; r.pEns = up ? CAL.p : 1 - CAL.p;
     r.ciLo = r.pEns - 0.03; r.ciHi = r.pEns + 0.03;
-    r.why = `최근 12봉 동안 평소보다 크게 ${up ? "내려서" : "올라서"}(보통 흔들림의 ${Math.abs(z).toFixed(1)}배) 다음 봉은 반대로 ${up ? "반등" : "되밀림"}할 가능성이 조금 더 커요. 과거 실제 시세 ${CAL.n}번에서 약 ${Math.round(CAL.p * 100)}% 맞았어요(동전 던지기 50%)`;
+    r.why = `최근 12봉 동안 평소보다 크게 ${up ? "내려서" : "올라서"}(보통 흔들림의 ${Math.abs(z).toFixed(1)}배) 다음 봉은 반대로 ${up ? "상승" : "하락"} 예상. 과거 실제 시세 ${CAL.n}번에서 약 ${Math.round(CAL.p * 100)}% 맞았어요(동전 던지기 50%)`;
   } else {
     r.decision = "flat"; r.pEns = sh(r.pRaw); r.ciLo = sh(r.ciLoRaw); r.ciHi = sh(r.ciHiRaw);
-    r.why = "지금은 오를지 내릴지 믿을 만한 근거가 없어요. 이런 상태의 예측은 과거 실제 시세에서 동전 던지기(50%)와 차이가 없었어요";
+    r.why = "상승·하락을 가를 근거가 없어요. 이런 상태의 예측은 과거 실제 시세에서 동전 던지기(50%)와 차이가 없었어요";
   }
   r.signal = r.decision !== "flat"; r.calibrated = true;
   return r;
@@ -1224,7 +1224,7 @@ async function loadSnapshot() {
 /* ---------- claude.ai 웹페이지에서 Firecrawl로 시세 받기 ----------
    claude.ai 페이지는 보안 규칙 때문에 거래소에 직접 연결할 수 없어요.
    그래서 보는 사람의 Firecrawl 커넥터로 바이낸스 시세를 받아 와요 (한 번에 1크레딧, 지금 고른 코인·봉 단위만). */
-const FC = { mcp: null, auto: false, busy: false, cache: {}, msg: "" };
+const FC = { mcp: null, auto: true, busy: false, cache: {}, msg: "", tried: {} };
 function aggTo(k, ms) { // 5분봉 → 30분·1시간봉
   const out = []; for (const c of k) { const t = c.t - (c.t % ms); const L = out[out.length - 1];
     if (L && L.t === t) { L.h = Math.max(L.h, c.h); L.l = Math.min(L.l, c.l); L.c = c.c; L.v += c.v; } else out.push({ t, o: c.o, h: c.h, l: c.l, c: c.c, v: c.v }); }
@@ -1269,18 +1269,18 @@ function renderFC() {
   $("fcBtn").disabled = FC.busy; $("fcBtn").textContent = FC.busy ? "받는 중…" : "최신 시세 받기";
   $("fcAuto").checked = FC.auto; $("fcMsg").textContent = FC.msg;
 }
-async function fcRefresh() {
+async function fcRefresh(symArg) {
   if (!FC.mcp || FC.busy) return;
-  const sym = ST.sel, tf = ST.tf, bar = tfo().bar; FC.busy = true; FC.msg = `${base(sym)} ${bar} 받는 중…`; renderFC();
+  const sym = symArg || ST.sel, tf = ST.tf, bar = tfo().bar; FC.busy = true; FC.tried[sym + "|" + tf] = now(); FC.msg = `${base(sym)} ${bar} 받는 중…`; renderFC(); try { renderHero(); } catch (e) {}
   try {
     const k = await fcFetch(sym, tf); FC.cache[sym + "|" + tf] = { k, at: now() };
     FC.msg = `${base(sym)} ${bar} ${k.length}개 받음 · ${kst(now(), true)}`;
     log("데이터", `Firecrawl로 ${base(sym)} ${bar} 실제 시세 ${k.length}개를 받았어요 (1크레딧)`);
     FC.busy = false; await loadAll(true); if (paper()) { if (paper().catchFrom) paperCatchup(); paperTick(sym); aiStep(); renderPaper(); }
   } catch (e) {
-    FC.msg = fcErr(e); if (FC.auto) { FC.auto = false; FC.msg += " · 자동 받기를 껐어요"; }
+    FC.msg = fcErr(e); if (FC.auto) { FC.auto = false; STORE.set("fcAuto", false, true); FC.msg += " · 자동 받기를 껐어요"; }
     log("데이터", "Firecrawl 시세 받기 실패: " + FC.msg, "주의");
-  } finally { FC.busy = false; renderFC(); }
+  } finally { FC.busy = false; renderFC(); try { renderHero(); renderCoins(); } catch (e) {} }
 }
 function watchList() {
   const P = paper(); const s = new Set([ST.sel, ...ST.fav]);
@@ -1618,7 +1618,7 @@ function renderCoins() {
     const hasPos = P && P.pos.some((q) => q.s === s);
     const tag = C.mode === "demo" ? '<span class="tag warn">가상</span>' : C.mode === "snapshot" ? '<span class="tag">스냅샷</span>' : C.mode === "fc" ? '<span class="tag">Firecrawl</span>' : "";
     return `<div class="coin ${s === ST.sel ? "sel" : ""}" data-s="${esc(s)}">
-      <div class="row"><span class="sym"><span style="color:${coinColor(s)}">●</span> ${esc(base(s))}/USDT <span class="dim" style="font-weight:400;font-size:11px">${esc(coinName(s))}</span>${tag}${hasPos ? '<span class="tag up">보유</span>' : ""}</span><span class="badge ${dec}">${res ? (dec === "up" ? "상승 우위" : dec === "down" ? "하락 우위" : "관망") : C.k.length ? "계산 중" : "불러오는 중"}</span></div>
+      <div class="row"><span class="sym"><span style="color:${coinColor(s)}">●</span> ${esc(base(s))}/USDT <span class="dim" style="font-weight:400;font-size:11px">${esc(coinName(s))}</span>${tag}${hasPos ? '<span class="tag up">보유</span>' : ""}</span><span class="badge ${dec}">${res && !freshInfo(C).ok ? "옛 시세" : res ? (dec === "up" ? "상승" : dec === "down" ? "하락" : "관망") : C.k.length ? "계산 중" : "불러오는 중"}</span></div>
       <div class="row" style="margin-top:4px"><span class="px mono">${fmtPx(px)}</span><span class="mono ${ch >= 0 ? "up" : "down"}">${isFinite(ch) ? sgn(ch * 100) + "%" : ""}<span class="dim" style="font-size:10px"> ${intr ? "24시간" : "전 봉 대비"}</span></span></div>
       <div class="krw mono">${ST.krw && isFinite(px) ? "≈ " + fmtKRW(px * ST.krw) : "&nbsp;"}</div>
       ${gaugeH(p)}<div class="kv"><span>국면 <b style="color:${reg >= 0 ? REG[reg].c : ""}">${reg >= 0 ? REG[reg].n : "—"}</b></span><span>다음 봉 흔들림 <b class="mono">${res ? "±" + (res.sigNext / 100).toFixed(2) + "%" : "—"}</b></span><span>1년 환산 변동성 <b class="mono">${res ? annual(res.sigNext).toFixed(0) + "%" : "—"}</b></span>${res && res.forming && res.mc.band[0] ? (() => { const m = predMag(res.forming.o, res.mc.band[0][2], res.pEns, res.mc.band[0][1], res.mc.band[0][3]); return `<span>이번 봉 예상 <b class="mono ${m.mixed ? "warn" : m.d >= 0 ? "up" : "down"}">${m.mixed ? "◆" : m.d >= 0 ? "▲" : "▼"}${m.pc}</b>${magTag(m)}</span>`; })() : ""}</div>
@@ -1639,12 +1639,12 @@ function renderReport() {
   $("ciRng").style.left = toX(res.ciLo) + "%"; $("ciRng").style.width = Math.max(0.8, toX(res.ciHi) - toX(res.ciLo)) + "%"; $("ciPt").style.left = `calc(${toX(p)}% - 1.5px)`;
   $("ciTxt").textContent = `90% 믿을 만한 범위 ${(res.ciLo * 100).toFixed(1)}% – ${(res.ciHi * 100).toFixed(1)}%`;
   const f = res.forming; $("repSub").textContent = `${base(ST.sel)} · ${labelT(f.t)} – ${labelT(nextOpen(f.t))} ${tfo().bar}`; $("repTime").textContent = `계산 ${kst(res.at, true)}`;
-  const dTxt = res.decision === "up" ? '<b class="up">상승 우위</b>' : res.decision === "down" ? '<b class="down">하락 우위</b>' : '<b class="warn">관망</b>';
+  const dTxt = res.decision === "up" ? '<b class="up">상승</b>' : res.decision === "down" ? '<b class="down">하락</b>' : '<b class="warn">관망</b>';
   const e = res.met.ensemble;
   const vWhy = esc(res.why || "");
   $("verdict").className = "verdict " + res.decision;
-  $("verdict").innerHTML = `지금 판단: <span class="${res.decision === "up" ? "up" : res.decision === "down" ? "down" : "warn"}">${res.decision === "up" ? "상승 우위" : res.decision === "down" ? "하락 우위" : "관망"}</span> — ${vWhy}<small>상승 ${(p * 100).toFixed(1)}% · 하락 ${(100 - p * 100).toFixed(1)}% · 투자 권유가 아니에요</small>${magLine(res, f)}`;
-  $("decision").innerHTML = `<span class="muted">보정 전 모델 판단: ${res.decisionRaw === "up" ? "상승 우위" : res.decisionRaw === "down" ? "하락 우위" : "관망"} · 원래 확률 ${pct(res.pRaw != null ? res.pRaw : p)} → 보정 ${pct(p)}</span><div class="dim" style="font-size:11px;margin-top:3px">종합 교차검증 ${e.n}봉: 적중률 ${pct(e.hit)} · 브라이어 ${e.brier.toFixed(4)} (기본률 ${isFinite(e.brBase) ? e.brBase.toFixed(4) : "—"} · 차이 z ${isFinite(e.dm) ? e.dm.toFixed(2) : "—"}) · 12봉 쏠림 ${isFinite(res.mom12z) ? res.mom12z.toFixed(2) : "—"} (±${CAL.z} 넘으면 되돌림 신호) · 과거 검증: 예전 방향 판단 ${CAL.nOld}번 중 ${Math.round(CAL.hitOld * 100)}%, 되돌림 신호 ${CAL.n}번 중 ${Math.round(CAL.p * 100)}%</div>`;
+  $("verdict").innerHTML = `지금 판단: <span class="${res.decision === "up" ? "up" : res.decision === "down" ? "down" : "warn"}">${res.decision === "up" ? "상승" : res.decision === "down" ? "하락" : "관망"}</span> — ${vWhy}<small>상승 ${(p * 100).toFixed(1)}% · 하락 ${(100 - p * 100).toFixed(1)}% · 투자 권유가 아니에요</small>${magLine(res, f)}`;
+  $("decision").innerHTML = `<span class="muted">보정 전 모델 판단: ${res.decisionRaw === "up" ? "상승" : res.decisionRaw === "down" ? "하락" : "관망"} · 원래 확률 ${pct(res.pRaw != null ? res.pRaw : p)} → 보정 ${pct(p)}</span><div class="dim" style="font-size:11px;margin-top:3px">종합 교차검증 ${e.n}봉: 적중률 ${pct(e.hit)} · 브라이어 ${e.brier.toFixed(4)} (기본률 ${isFinite(e.brBase) ? e.brBase.toFixed(4) : "—"} · 차이 z ${isFinite(e.dm) ? e.dm.toFixed(2) : "—"}) · 12봉 쏠림 ${isFinite(res.mom12z) ? res.mom12z.toFixed(2) : "—"} (±${CAL.z} 넘으면 되돌림 신호) · 과거 검증: 예전 방향 판단 ${CAL.nOld}번 중 ${Math.round(CAL.hitOld * 100)}%, 되돌림 신호 ${CAL.n}번 중 ${Math.round(CAL.p * 100)}%</div>`;
   const rows = Q.MODELS.map((M) => {
     const lp = res.live[M.id], mt = res.met[M.id], w = res.weights[M.id];
     return `<tr><td class="name">${M.name}</td><td class="${lp > 0.5 ? "up" : "down"}">${(lp * 100).toFixed(1)}%</td><td class="${mt.hit > 0.5 ? "up" : "down"}">${pct(mt.hit)}</td><td class="${mt.brier < 0.25 ? "up" : "muted"}">${mt.brier.toFixed(4)}</td><td>${pct(w, 0)}<span class="wbar" style="width:${Math.round(w * 60)}px"></span></td></tr>`;
@@ -1654,22 +1654,44 @@ function renderReport() {
   renderFair(); renderHero();
 }
 /* ---------- 쉬운 화면: 맨 위 3칸 요약 ---------- */
+function freshInfo(C) {
+  if (!C || !C.k.length) return { ok: false, why: "시세를 아직 못 받았어요" };
+  const last = C.k[C.k.length - 1], age = now() - last.t, bar = tfMs();
+  if (C.mode === "demo") return { ok: false, why: "진짜 시세가 아니라 가상(연습용) 데이터예요" };
+  if (C.mode === "snapshot") return { ok: false, why: `지금 시세가 아니에요. ${kstDate(last.t)} 한국시간에 저장해 둔 옛 시세예요` };
+  if (C.mode === "fc") { const f = FC.cache[ST.sel + "|" + ST.tf]; const fa = f ? now() - f.at : Infinity;
+    if (fa > 180000) return { ok: false, why: `시세를 받은 지 ${Math.round(fa / 60000)}분 지났어요` }; }
+  if (age > bar * 2 + 120000) return { ok: false, why: `마지막 봉이 ${kstDate(last.t)} 한국시간이라 지금 시세가 아니에요` };
+  return { ok: true, why: "" };
+}
 function sigTally() { let n = 0, k = 0; for (const e of accAll()) { if (e.v !== 2 || e.dec === "flat" || e.c === undefined || !(e.r >= 0)) continue; n++; if ((e.dec === "up") === (e.r === 1)) k++; } return { n, k }; }
 function renderHero() {
   const C = selC(), res = C && C.res; $("hCoin").textContent = base(ST.sel) + "/USDT";
   if (!res) { $("hTf").textContent = `${tfo().bar} · 계산 중…`; return; }
+  const FR = freshInfo(C); document.getElementById("hero").classList.toggle("stale", !FR.ok);
+  if (!FR.ok) {
+    $("hTf").textContent = tfo().bar; const lp = livePx(C);
+    $("hPx").textContent = isFinite(lp) ? `화면 가격 $${fmtPx(lp)} (지금 가격 아님)` : "";
+    $("hDirBox").className = "hc stale"; $("hDir").className = "hv warn"; $("hDir").textContent = "⚠ 예측 멈춤";
+    $("hDirSub").textContent = FR.why + ". 옛 시세로는 상승·하락을 말하지 않아요.";
+    $("hMeter").style.width = "0%"; $("hTrust").innerHTML = '<span class="warn">지금 시세가 아니에요</span>';
+    $("hTrustSub").textContent = "AI 모의 매매도 최신 시세가 들어올 때까지 쉬어요.";
+    $("hDo").innerHTML = FC.mcp ? (FC.busy ? "<b>최신 시세를 받는 중이에요…</b>" : "위 <b>[최신 시세 받기]</b>를 누르세요") : "<b>잠시 기다리기</b> · 시세 연결을 다시 시도해요";
+    $("hRange").textContent = FC.msg && FC.mcp ? FC.msg : "";
+    return;
+  }
   const f = res.forming, b = res.mc.band[0], d = res.decision, pc = Math.round(Math.max(res.pEns, 1 - res.pEns) * 100);
   $("hTf").textContent = `${tfo().bar}${f ? ` · 이번 봉 ${labelT(f.t)} – ${labelT(nextOpen(f.t))} (한국시간)` : ""}`;
   { const lp = livePx(selC()), cp = isFinite(lp) ? lp : res.mc.cur; $("hPx").textContent = isFinite(cp) ? `지금 $${fmtPx(cp)}` : ""; }
   $("hDirBox").className = "hc " + d;
   $("hDir").className = "hv " + (d === "up" ? "up" : d === "down" ? "down" : "warn");
-  $("hDir").textContent = d === "up" ? `▲ 조금 오를 쪽 ${pc}%` : d === "down" ? `▼ 조금 내릴 쪽 ${pc}%` : "◆ 모르겠어요 (반반)";
+  $("hDir").textContent = d === "up" ? `▲ 상승 ${pc}%` : d === "down" ? `▼ 하락 ${pc}%` : "◆ 관망";
   $("hDirSub").textContent = res.why || "";
   const hit = res.signal ? CAL.p : 0.5; $("hMeter").style.width = Math.max(0, Math.min(100, (hit - 0.4) / 0.3 * 100)) + "%";
-  $("hTrust").innerHTML = res.signal ? `<span class="up">조금 믿을 만해요</span> · 과거 약 ${Math.round(CAL.p * 100)}% 맞힘` : `<span class="warn">동전 던지기 수준</span> · 과거 약 50%`;
+  $("hTrust").innerHTML = res.signal ? `<span class="up">검증된 신호</span> · 과거 약 ${Math.round(CAL.p * 100)}% 맞힘` : `<span class="warn">동전 던지기 수준</span> · 과거 약 50%`;
   const L = sigTally();
   $("hTrustSub").textContent = (res.signal ? `과거 실제 시세 ${CAL.n}번으로 확인했어요(처음 보는 코인 포함). 10번 중 4~5번은 틀릴 수 있어요.` : `이런 때의 예측은 과거 실제 시세에서 맞힌 비율이 50%와 같아서, 방향을 말하지 않아요.`) + " " + (L.n ? `이 기기 실시간 기록: 신호 ${L.n}번 중 ${L.k}번 맞음.` : "이 기기의 실시간 신호 성적은 봉이 마감될 때마다 여기에 쌓여요.");
-  $("hDo").innerHTML = d === "flat" ? "새로 사거나 팔지 말고 <b>기다리기</b>" : `모의 투자라면 <b class="${d === "up" ? "up" : "down"}">작게 ${d === "up" ? "오름(롱)" : "내림(숏)"}</b> 쪽으로 연습, <b>손절은 꼭</b>`;
+  $("hDo").innerHTML = d === "flat" ? "<b>관망</b> · 새로 사거나 팔지 말고 기다리기" : `모의 투자라면 <b class="${d === "up" ? "up" : "down"}">${d === "up" ? "상승(롱)" : "하락(숏)"}</b> 작게 연습, <b>손절은 꼭</b>`;
   $("hRange").innerHTML = (d === "flat" ? "신호는 대략 10번에 1번 나와요. 나오면 이 칸이 바로 바뀌어요.<br>" : "") + (b ? `이번 봉 끝 가격은 <b>50%</b> 확률로 $${fmtPx(b[1])} ~ $${fmtPx(b[3])}, <b>90%</b> 확률로 $${fmtPx(b[0])} ~ $${fmtPx(b[4])} 사이예요. 이 가격 범위는 과거 실제 ${CAL.nBand.toLocaleString("ko-KR")}번에서 ${Math.round(CAL.band50 * 100)}%·${Math.round(CAL.band90 * 100)}% 들어맞았어요.` : "");
 }
 function setView(v) {
@@ -2165,7 +2187,7 @@ async function paperCatchup() {
    실행 버튼을 누르면 2초마다 'AI가 고르는 코인'을 살펴 스스로 사고팔아요.
    판단 재료: 종합 상승 확률(모델 가중 평균), 군집(에이전트) 합의 확률, 봉 안 적정 확률, 표본 밖 적중률, 국면, 다음 봉 변동성. */
 /** 모의 거래 가능한 시세인지: 실시간, 또는 웹 페이지에서 3분 안에 Firecrawl로 받은 실제 시세 */
-function tradable(s) { const C = ST.coins[s]; if (!C) return false; if (C.mode === "live") return true; const f = C.mode === "fc" && FC.cache[s + "|" + ST.tf]; return !!f && now() - f.at < 180000; }
+function tradable(s) { const C = ST.coins[s]; if (!C) return false; if (C.mode === "live") { const L = C.k[C.k.length - 1]; return !!L && now() - L.t < tfMs() * 2 + 120000; } const f = C.mode === "fc" && FC.cache[s + "|" + ST.tf]; return !!f && now() - f.at < 180000; }
 function aiSignal(s, A) {
   const C = ST.coins[s]; if (!C || !C.res) return { d: 0, score: 0, why: C ? "계산을 기다리는 중" : "실행하면 시세를 받아 판단해요", wait: true };
   if (!tradable(s)) return { d: 0, score: 0, why: C.mode === "fc" ? "Firecrawl 시세가 3분보다 오래돼서 쉬어요 ('1분마다 자동'을 켜 두면 계속 사고팔아요)" : FC.mcp ? "이 페이지에선 화면에 고른 코인만 최신 시세를 받아서, 그 코인만 사고팔아요" : "실시간 시세가 아니라서 쉬어요", wait: true };
@@ -2703,9 +2725,19 @@ async function init() {
   setInterval(() => { if (ST.tick.length) loadTickers(); }, 600000);
   if (!TAURI && window.claude && typeof window.claude.use === "function") {
     $("fcBtn").addEventListener("click", () => fcRefresh());
-    $("fcAuto").addEventListener("change", (e) => { FC.auto = e.target.checked; if (FC.auto) fcRefresh(); else renderFC(); });
-    window.claude.use("mcp").then((m) => { if (!m) return; FC.mcp = m; renderFC(); if (paper() && paper().catchFrom) paperCatchup(); log("데이터", "이 페이지는 거래소에 직접 연결할 수 없어서 '최신 시세 받기'(Firecrawl)로 실제 시세를 받아요"); loadAll(false); }).catch(() => {});
-    setInterval(() => { if (!FC.mcp || !FC.auto || FC.busy || document.hidden) return; const c = FC.cache[ST.sel + "|" + ST.tf]; if (!c || now() - c.at > 60000) fcRefresh(); }, 3000);
+    { const a = STORE.get("fcAuto"); FC.auto = a === undefined || a === null ? true : !!a; }
+    $("fcAuto").addEventListener("change", (e) => { FC.auto = e.target.checked; STORE.set("fcAuto", FC.auto, true); if (FC.auto) fcRefresh(); else renderFC(); });
+    window.claude.use("mcp").then((m) => { if (!m) return; FC.mcp = m; renderFC(); if (paper() && paper().catchFrom) paperCatchup(); log("데이터", "이 페이지는 거래소에 직접 연결할 수 없어서 '최신 시세 받기'(Firecrawl)로 실제 시세를 받아요"); loadAll(false); fcRefresh(); }).catch(() => {});
+    setInterval(() => {
+      if (!FC.mcp || FC.busy || document.hidden) return;
+      const key = (x) => x + "|" + ST.tf, c = FC.cache[key(ST.sel)], tr = FC.tried[key(ST.sel)] || 0;
+      // 고른 코인·봉: 처음 한 번은 자동(실패하면 1분 뒤 다시), 자동 켜짐이면 1분마다
+      if (!c && now() - tr > 60000) return fcRefresh();
+      if (c && FC.auto && now() - c.at > 60000) return fcRefresh();
+      // 즐겨찾기 카드: 한 번 받고, 자동 켜짐이면 10분마다
+      for (const x of watchList()) { if (x === ST.sel) continue; const cx = FC.cache[key(x)], tx = FC.tried[key(x)] || 0;
+        if ((!cx && now() - tx > 120000) || (cx && FC.auto && now() - cx.at > 600000 && now() - tx > 600000)) return fcRefresh(x); }
+    }, 3000);
   }
   requestAnimationFrame(drawGraph);
 }
