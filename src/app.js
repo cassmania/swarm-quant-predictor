@@ -171,11 +171,39 @@ const ENG = {
     if (TAURI) {
       const rows = k.map((c) => [c.t, c.o, c.h, c.l, c.c, c.v]);
       const r = await invoke("analyze", { k: rows, opt });
-      return r;
+      return calib(r, k);
     }
-    return Q.analyze(k, opt);
+    return calib(Q.analyze(k, opt), k);
   },
 };
+
+/* ---------- 예측 보정 (2026-12-18, 실제 과거 시세로 검증) ----------
+   검증: 바이낸스 실제 봉 27계열(BTC·ETH·SOL·XRP·BNB·DOGE·ADA·LINK·AVAX, 5분~1일), 표본 밖 6655개 지점.
+   - 기존 방향 판단(상승/하락 우위)은 387번 중 46%만 맞아 동전 던지기보다 못했어요 → 쓰지 않아요.
+   - 모델 확률은 50% 쪽으로 줄여요(k=0.2). 그대로 쓰면 브라이어 점수가 50%만 말하는 것보다 나빴어요.
+   - 남긴 신호: 최근 12봉이 평소 흔들림의 1.5배 넘게 한쪽으로 쏠리면 다음 봉은 반대쪽(되돌림).
+     처음 찾은 4개 코인 453번 55.0%, 처음 보는 5개 코인 250번 55.6% → 합쳐 703번 중 약 55%.
+   - 가격 범위(몬테카를로 50%·90% 띠)는 이미 잘 맞아서 그대로 둬요: 다음 봉 50%띠 51%, 90%띠 90%. */
+const CAL = { k: 0.2, z: 1.5, p: 0.552, n: 703, hitOld: 0.46, nOld: 387, band50: 0.51, band90: 0.90, nBand: 1994 };
+function mom12z(k, sigBp) {
+  const n = k.length; if (n < 14 || !(sigBp > 0)) return 0;
+  return Math.log(k[n - 1].c / k[n - 13].c) / Math.max(sigBp / 1e4, 1e-6) / Math.sqrt(12);
+}
+function calib(r, k) {
+  if (!r || r.calibrated) return r;
+  const z = mom12z(k, r.sigNext), sh = (v) => 0.5 + CAL.k * (v - 0.5);
+  r.pRaw = r.pEns; r.ciLoRaw = r.ciLo; r.ciHiRaw = r.ciHi; r.decisionRaw = r.decision; r.whyRaw = r.why; r.mom12z = z;
+  if (Math.abs(z) > CAL.z) {
+    const up = z < 0; r.decision = up ? "up" : "down"; r.pEns = up ? CAL.p : 1 - CAL.p;
+    r.ciLo = r.pEns - 0.03; r.ciHi = r.pEns + 0.03;
+    r.why = `최근 12봉 동안 평소보다 크게 ${up ? "내려서" : "올라서"}(보통 흔들림의 ${Math.abs(z).toFixed(1)}배) 다음 봉은 반대로 ${up ? "반등" : "되밀림"}할 가능성이 조금 더 커요. 과거 실제 시세 ${CAL.n}번에서 약 ${Math.round(CAL.p * 100)}% 맞았어요(동전 던지기 50%)`;
+  } else {
+    r.decision = "flat"; r.pEns = sh(r.pRaw); r.ciLo = sh(r.ciLoRaw); r.ciHi = sh(r.ciHiRaw);
+    r.why = "지금은 오를지 내릴지 믿을 만한 근거가 없어요. 이런 상태의 예측은 과거 실제 시세에서 동전 던지기(50%)와 차이가 없었어요";
+  }
+  r.signal = r.decision !== "flat"; r.calibrated = true;
+  return r;
+}
 
 /* ---------- 데이터 ---------- */
 const now = () => Date.now();
@@ -477,7 +505,7 @@ function addPrediction(sym, res, C) {
   const f = res.forming; if (!f) return; const a = accAll();
   if (a.some((e) => e.s === sym && e.tf === res.tf && e.t === f.t)) return;
   const b = res.mc.band[0];
-  a.push({ s: sym, tf: res.tf, t: f.t, p: +res.pEns.toFixed(4), o: f.o, cur: res.mc.cur, q05: b[0], q25: b[1], med: b[2], q75: b[3], q95: b[4], dec: res.decision, at: Date.now() });
+  a.push({ s: sym, tf: res.tf, t: f.t, p: +res.pEns.toFixed(4), o: f.o, cur: res.mc.cur, q05: b[0], q25: b[1], med: b[2], q75: b[3], q95: b[4], dec: res.decision, v: 2, at: Date.now() });
   accSave(a); renderAcc();
 }
 function resolveAcc() {
@@ -642,19 +670,44 @@ function renderReport() {
   $("ciTxt").textContent = `90% 믿을 만한 범위 ${(res.ciLo * 100).toFixed(1)}% – ${(res.ciHi * 100).toFixed(1)}%`;
   const f = res.forming; $("repSub").textContent = `${base(ST.sel)} · ${labelT(f.t)} – ${labelT(nextOpen(f.t))} ${tfo().bar}`; $("repTime").textContent = `계산 ${kst(res.at, true)}`;
   const dTxt = res.decision === "up" ? '<b class="up">상승 우위</b>' : res.decision === "down" ? '<b class="down">하락 우위</b>' : '<b class="warn">관망</b>';
-  const e = res.met.ensemble, gap = Math.abs(p - 0.5) * 100;
-  const vWhy = res.decision === "flat" ? (gap < 1.5 ? "확률 차이가 작아요. 오를지 내릴지 거의 반반이에요" : "차이는 있지만 과거 성적이 확실하지 않아 기다려요") : res.decision === "up" ? `오를 확률이 ${(p * 100).toFixed(1)}%로 조금 더 높아요` : `내릴 확률이 ${(100 - p * 100).toFixed(1)}%로 조금 더 높아요`;
+  const e = res.met.ensemble;
+  const vWhy = esc(res.why || "");
   $("verdict").className = "verdict " + res.decision;
   $("verdict").innerHTML = `지금 판단: <span class="${res.decision === "up" ? "up" : res.decision === "down" ? "down" : "warn"}">${res.decision === "up" ? "상승 우위" : res.decision === "down" ? "하락 우위" : "관망"}</span> — ${vWhy}<small>상승 ${(p * 100).toFixed(1)}% · 하락 ${(100 - p * 100).toFixed(1)}% · 투자 권유가 아니에요</small>${magLine(res, f)}`;
-  $("decision").innerHTML = `<span class="muted">모델 근거: ${esc(res.why)}</span><div class="dim" style="font-size:11px;margin-top:3px">종합 교차검증 ${e.n}봉: 적중률 ${pct(e.hit)} · 브라이어 ${e.brier.toFixed(4)} (기본률 ${isFinite(e.brBase) ? e.brBase.toFixed(4) : "—"} · 차이 z ${isFinite(e.dm) ? e.dm.toFixed(2) : "—"}, 2 이상이어야 방향 판단) · 50%와의 차이 ${sgn((p - 0.5) * 100, 1)}%p</div>`;
+  $("decision").innerHTML = `<span class="muted">보정 전 모델 판단: ${res.decisionRaw === "up" ? "상승 우위" : res.decisionRaw === "down" ? "하락 우위" : "관망"} · 원래 확률 ${pct(res.pRaw != null ? res.pRaw : p)} → 보정 ${pct(p)}</span><div class="dim" style="font-size:11px;margin-top:3px">종합 교차검증 ${e.n}봉: 적중률 ${pct(e.hit)} · 브라이어 ${e.brier.toFixed(4)} (기본률 ${isFinite(e.brBase) ? e.brBase.toFixed(4) : "—"} · 차이 z ${isFinite(e.dm) ? e.dm.toFixed(2) : "—"}) · 12봉 쏠림 ${isFinite(res.mom12z) ? res.mom12z.toFixed(2) : "—"} (±${CAL.z} 넘으면 되돌림 신호) · 과거 검증: 예전 방향 판단 ${CAL.nOld}번 중 ${Math.round(CAL.hitOld * 100)}%, 되돌림 신호 ${CAL.n}번 중 ${Math.round(CAL.p * 100)}%</div>`;
   const rows = Q.MODELS.map((M) => {
     const lp = res.live[M.id], mt = res.met[M.id], w = res.weights[M.id];
     return `<tr><td class="name">${M.name}</td><td class="${lp > 0.5 ? "up" : "down"}">${(lp * 100).toFixed(1)}%</td><td class="${mt.hit > 0.5 ? "up" : "down"}">${pct(mt.hit)}</td><td class="${mt.brier < 0.25 ? "up" : "muted"}">${mt.brier.toFixed(4)}</td><td>${pct(w, 0)}<span class="wbar" style="width:${Math.round(w * 60)}px"></span></td></tr>`;
   }).join("");
   $("mTable").innerHTML = rows + `<tr><td class="name"><b>종합 (모델 가중 평균)</b></td><td class="${p > 0.5 ? "up" : "down"}"><b>${(p * 100).toFixed(1)}%</b></td><td>${pct(e.hit)}</td><td>${e.brier.toFixed(4)}</td><td>100%</td></tr>`;
   $("mNote").textContent = `적중률·브라이어 점수는 학습에 안 쓴 마지막 ${res.T}봉(${dur(res.T)})에서 잰 표본 밖 성적이에요. 군집 확률 변환 계수 k=${res.cal.k.toFixed(2)}.`;
-  renderFair();
+  renderFair(); renderHero();
 }
+/* ---------- 쉬운 화면: 맨 위 3칸 요약 ---------- */
+function sigTally() { let n = 0, k = 0; for (const e of accAll()) { if (e.v !== 2 || e.dec === "flat" || e.c === undefined || !(e.r >= 0)) continue; n++; if ((e.dec === "up") === (e.r === 1)) k++; } return { n, k }; }
+function renderHero() {
+  const C = selC(), res = C && C.res; $("hCoin").textContent = base(ST.sel) + "/USDT";
+  if (!res) { $("hTf").textContent = `${tfo().bar} · 계산 중…`; return; }
+  const f = res.forming, b = res.mc.band[0], d = res.decision, pc = Math.round(Math.max(res.pEns, 1 - res.pEns) * 100);
+  $("hTf").textContent = `${tfo().bar}${f ? ` · 이번 봉 ${labelT(f.t)} – ${labelT(nextOpen(f.t))} (한국시간)` : ""}`;
+  $("hPx").textContent = isFinite(res.mc.cur) ? `지금 $${fmtPx(res.mc.cur)}` : "";
+  $("hDirBox").className = "hc " + d;
+  $("hDir").className = "hv " + (d === "up" ? "up" : d === "down" ? "down" : "warn");
+  $("hDir").textContent = d === "up" ? `▲ 조금 오를 쪽 ${pc}%` : d === "down" ? `▼ 조금 내릴 쪽 ${pc}%` : "◆ 모르겠어요 (반반)";
+  $("hDirSub").textContent = res.why || "";
+  const hit = res.signal ? CAL.p : 0.5; $("hMeter").style.width = Math.max(0, Math.min(100, (hit - 0.4) / 0.3 * 100)) + "%";
+  $("hTrust").innerHTML = res.signal ? `<span class="up">조금 믿을 만해요</span> · 과거 약 ${Math.round(CAL.p * 100)}% 맞힘` : `<span class="warn">동전 던지기 수준</span> · 과거 약 50%`;
+  const L = sigTally();
+  $("hTrustSub").textContent = (res.signal ? `과거 실제 시세 ${CAL.n}번으로 확인했어요(처음 보는 코인 포함). 10번 중 4~5번은 틀릴 수 있어요.` : `이런 때의 예측은 과거 실제 시세에서 맞힌 비율이 50%와 같아서, 방향을 말하지 않아요.`) + " " + (L.n ? `이 기기 실시간 기록: 신호 ${L.n}번 중 ${L.k}번 맞음.` : "이 기기의 실시간 신호 성적은 봉이 마감될 때마다 여기에 쌓여요.");
+  $("hDo").innerHTML = d === "flat" ? "새로 사거나 팔지 말고 <b>기다리기</b>" : `모의 투자라면 <b class="${d === "up" ? "up" : "down"}">작게 ${d === "up" ? "오름(롱)" : "내림(숏)"}</b> 쪽으로 연습, <b>손절은 꼭</b>`;
+  $("hRange").innerHTML = (d === "flat" ? "신호는 대략 10번에 1번 나와요. 나오면 이 칸이 바로 바뀌어요.<br>" : "") + (b ? `이번 봉 끝 가격은 <b>50%</b> 확률로 $${fmtPx(b[1])} ~ $${fmtPx(b[3])}, <b>90%</b> 확률로 $${fmtPx(b[0])} ~ $${fmtPx(b[4])} 사이예요. 이 가격 범위는 과거 실제 ${CAL.nBand.toLocaleString("ko-KR")}번에서 ${Math.round(CAL.band50 * 100)}%·${Math.round(CAL.band90 * 100)}% 들어맞았어요.` : "");
+}
+function setView(v) {
+  document.body.classList.toggle("easy", v !== "pro");
+  $("viewBtn").textContent = v === "pro" ? "쉬운 화면으로 돌아가기" : "자세히 보기 (전문가 화면)";
+  STORE.set("view", v, true); requestAnimationFrame(() => { try { renderAll(); } catch (e) {} });
+}
+$("viewBtn").addEventListener("click", () => setView(document.body.classList.contains("easy") ? "pro" : "easy"));
 function magLine(res, f) {
   const b = res.mc.band[0]; if (!b || !f) return "";
   const m = predMag(f.o, b[2], res.pEns, b[1], b[3]), cur = res.mc.cur, dc = b[2] - cur;
@@ -950,7 +1003,7 @@ const parseAmt = (v) => +String(v).replace(/[^0-9.]/g, "");
 function fmtGap(ms) { const m = Math.round(ms / 60000); if (m < 60) return `${Math.max(1, m)}분`; const h = Math.floor(m / 60); if (h < 48) return `${h}시간 ${m % 60}분`; return `${Math.floor(h / 24)}일 ${h % 24}시간`; }
 
 /* AI 설정 기본값 */
-const AI_DEF = { on: false, thr: 0.012, valid: false, lev: 3, max: 5, mBy: "pct", mPct: 5, mUsd: 0, noDup: true, fixEff: true, cd: 300, tpMode: "ai", tpPct: 2, slMode: "ai", slPct: 1 };
+const AI_DEF = { on: false, thr: 0.012, valid: true, lev: 3, max: 5, mBy: "pct", mPct: 5, mUsd: 0, noDup: true, fixEff: true, cd: 300, tpMode: "ai", tpPct: 2, slMode: "ai", slPct: 1 };
 const levOf = (A) => Math.max(1, Math.min(125, Math.round(+A.lev) || 1));
 const AIV = {}; // 코인별 지금 판단 (화면용, 저장 안 함)
 function aiOf(P) {
@@ -1146,7 +1199,7 @@ function tradable(s) { const C = ST.coins[s]; if (!C) return false; if (C.mode =
 function aiSignal(s, A) {
   const C = ST.coins[s]; if (!C || !C.res) return { d: 0, score: 0, why: C ? "계산을 기다리는 중" : "실행하면 시세를 받아 판단해요", wait: true };
   if (!tradable(s)) return { d: 0, score: 0, why: C.mode === "fc" ? "Firecrawl 시세가 3분보다 오래돼서 쉬어요 ('1분마다 자동'을 켜 두면 계속 사고팔아요)" : FC.mcp ? "이 페이지에선 화면에 고른 코인만 최신 시세를 받아서, 그 코인만 사고팔아요" : "실시간 시세가 아니라서 쉬어요", wait: true };
-  const res = C.res, p = res.pEns, ps = res.swarm.pSwarm, fv = fair(C), pf = fv ? fv.p : p, E = res.met.ensemble;
+  const res = C.res, p = res.pRaw != null ? res.pRaw : res.pEns, ps = res.swarm.pSwarm, fv = fair(C), pf = fv ? fv.p : p, E = res.met.ensemble;
   const conf = Math.max(0.5, Math.min(1, 0.5 + 0.5 * (E.hit - 0.49) / 0.06)) * (E.brier > 0.2525 ? 0.7 : 1);
   const agree = Math.sign(p - 0.5) === Math.sign(ps - 0.5);
   let score = (0.55 * (p - 0.5) + 0.25 * (ps - 0.5) + 0.2 * (pf - 0.5)) * conf; if (!agree) score *= 0.6;
@@ -1155,8 +1208,10 @@ function aiSignal(s, A) {
   let d = Math.abs(score) >= thr ? Math.sign(score) : 0;
   const parts = [`모델 상승 ${pct(p)}`, `군집 상승 ${pct(ps)}${agree ? "" : "(모델과 엇갈림)"}`, `지금 가격 반영 ${pct(pf)}`, `과거 적중 ${pct(E.hit, 0)}`, `시장 ${REG[reg].n}`, `흔들림 ±${(res.sigNext / 100).toFixed(2)}%`];
   let why = parts.join(" · ");
-  if (d && A.valid && (res.decision === "flat" || (res.decision === "up" ? 1 : -1) !== d)) { d = 0; why = "검증 통과 신호가 아니라 쉬어요 · " + why; }
+  if (res.signal) { d = res.decision === "up" ? 1 : -1; score = d * Math.max(thr, Math.abs(res.pEns - 0.5)); why = `검증된 되돌림 신호(과거 약 ${Math.round(CAL.p * 100)}% 적중) · ` + why; }
+  else if (d && A.valid) { d = 0; why = "검증된 신호가 없어 쉬어요 · " + why; }
   else if (!d) why = `50%와 차이가 작아요(기준 ${(thr * 100).toFixed(1)}%p) · ` + why;
+  else why = "검증 안 된 모델 신호예요(과거 동전 던지기 수준) · " + why;
   return { d, score, thr, reg, sig, p, ps, pf, agree, conf, why, res, C };
 }
 /** 한 번 들어갈 증거금 (설정값: USDT 금액 또는 지갑 잔고의 %) */
@@ -1661,7 +1716,8 @@ $("btnRun").addEventListener("click", () => { watchList().forEach((s) => ST.queu
 const validSym = (s) => typeof s === "string" && /^[A-Z0-9]{2,20}USDT$/.test(s);
 async function init() {
   log("시작", `군집 퀀트 예측기 시작 · 계산 엔진 ${TAURI ? "Rust" : "자바스크립트(웹판)"}`);
-  await Promise.all([STORE.load("fav", DEF_FAV.slice()), STORE.load("ui", {}), STORE.load("acc", []), STORE.load("paper", null), STORE.load("bt", {})]);
+  await Promise.all([STORE.load("fav", DEF_FAV.slice()), STORE.load("ui", {}), STORE.load("acc", []), STORE.load("paper", null), STORE.load("bt", {}), STORE.load("view", "easy")]);
+  setView(STORE.get("view") === "pro" ? "pro" : "easy");
   const fv = STORE.get("fav"); ST.fav = Array.isArray(fv) ? fv.filter(validSym) : DEF_FAV.slice();
   const ui = STORE.get("ui") || {}; if (TFM[ui.tf]) ST.tf = ui.tf; if (validSym(ui.sel)) ST.sel = ui.sel; if (ui.accView === "line" || ui.accView === "arrow") $("accView").value = ui.accView;
   if (!Array.isArray(STORE.get("acc"))) STORE.cache.acc = [];

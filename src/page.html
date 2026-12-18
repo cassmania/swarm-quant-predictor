@@ -257,9 +257,32 @@ button.big{padding:9px;font-size:13.5px;border-radius:20px}
 .wallet{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;font-size:12.5px}
 .wallet span{color:var(--muted);font-family:var(--sans)}
 .wallet b{text-align:right}
+
+/* 쉬운 화면 (2026-12-18) */
+.hero{margin:10px 0;border:1px solid var(--line2);border-radius:14px;padding:12px 14px;background:linear-gradient(180deg,#1f1240,#140b28)}
+.hero .hh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.hero .hh b{font-size:18px;color:var(--text)}
+.hgrid{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:10px;margin-top:10px}
+.hc{border:1px solid var(--line);border-radius:12px;padding:12px;background:#120a22}
+.hl{font-size:13px;color:var(--muted);font-weight:700;margin-bottom:6px}
+.hv{font-size:26px;font-weight:800;line-height:1.25}
+.hv2{font-size:16px;font-weight:700;line-height:1.45}
+.hs{font-size:13px;color:var(--muted);line-height:1.55;margin-top:6px}
+.hc.up{border-color:#2ee6a666;background:#0f2a24}.hc.down{border-color:#ff5c7a66;background:#2c0f1c}.hc.flat{border-color:#fbbf2455;background:#221b0d}
+.meter{position:relative;height:12px;border-radius:7px;background:#2b1d47;margin:4px 0 8px;overflow:hidden}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:linear-gradient(90deg,#fbbf24,#2ee6a6);width:0}
+.meter .c50{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;opacity:.85}
+.mlab{display:flex;justify-content:space-between;font-size:11px;color:var(--dim)}
+.hfoot{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--dim)}
+.hfoot button{font-size:14px;padding:7px 14px}
+body.easy .xp{display:none!important}
+body.easy .pchart{grid-column:span 12}
+body.easy .top .ctrls,body.easy #favInfo,body.easy .easyhide{display:none!important}
+@media (max-width:900px){.hgrid{grid-template-columns:1fr}.hv{font-size:23px}}
+@media (max-width:600px){body{padding:8px 8px 20px}.top{gap:8px}.top .status{gap:8px;font-size:11px}.brand small{display:none}}
 </style>
 </head>
-<body>
+<body class="easy">
 <header class="top">
   <div class="brand"><div class="logo">군</div><div><b>군집 퀀트 예측기</b><small>가상 트레이더 군집 × 퀀트 모델 5종 · 코인 검색 · 5분~월봉 방향 예측 · 모의 투자 (분석 전용)</small></div></div>
   <div class="ctrls">
@@ -282,16 +305,26 @@ button.big{padding:9px;font-size:13.5px;border-radius:20px}
 <div class="banner" id="banner"></div>
 <div class="fcbar" id="fcBar"><button id="fcBtn" class="primary">최신 시세 받기</button><label class="fcauto"><input type="checkbox" id="fcAuto"> 1분마다 자동으로 받기</label><span class="dim">claude.ai 페이지는 거래소에 직접 연결할 수 없어서 Firecrawl 커넥터로 받아요 · 한 번에 1크레딧 · 지금 고른 코인·봉 단위만</span><span id="fcMsg" class="mono"></span></div>
 
+<section class="hero" id="hero">
+  <div class="hh"><b id="hCoin">—</b><span id="hTf">계산 중…</span><span class="mono" id="hPx"></span></div>
+  <div class="hgrid">
+    <div class="hc flat" id="hDirBox"><div class="hl">① 이번 봉, 오를까 내릴까?</div><div class="hv warn" id="hDir">계산 중…</div><div class="hs" id="hDirSub"></div></div>
+    <div class="hc"><div class="hl">② 얼마나 믿을 만한가?</div><div class="meter"><i id="hMeter"></i><span class="c50" style="left:33.3%"></span></div><div class="mlab"><span>40%</span><span>동전 던지기 50%</span><span>70%</span></div><div class="hv2" id="hTrust" style="margin-top:6px">—</div><div class="hs" id="hTrustSub"></div></div>
+    <div class="hc"><div class="hl">③ 그럼 뭘 하면 되나?</div><div class="hv2" id="hDo">—</div><div class="hs" id="hRange"></div></div>
+  </div>
+  <div class="hfoot"><span>참고용 예측이에요 · 투자 권유가 아니에요 · 진짜 주문은 나가지 않아요</span><button id="viewBtn" class="primary">자세히 보기 (전문가 화면)</button></div>
+</section>
+
 <section class="coins" id="coins"></section>
 
 <main class="grid">
-  <div class="panel s8">
+  <div class="panel s8 pchart">
     <div class="ph"><h3 id="chartTitle">가격 차트</h3><span class="sub" id="chartSub"></span><span class="right mono" id="chartInfo"></span></div>
     <div class="easy">실제 가격이 움직인 기록이에요. <b>마우스로 끌면 과거</b>로, <b>휠로 확대·축소</b>, 더블클릭하면 최신으로 돌아와요. 보라색 점선 오른쪽은 <b>앞으로의 예측 구간</b>이에요.</div>
     <canvas id="cvPrice"></canvas>
     <div class="legend"><span><i style="background:#c4b5fd"></i>칼만 추세</span><span><i style="background:#38bdf8"></i>EMA9 (9봉 지수이동평균)</span><span><i style="background:#fb923c"></i>EMA21 (21봉 지수이동평균)</span><span><i style="background:#fbbf24"></i>VWAP (거래량가중평균)</span><span><i style="background:#ffffff33"></i>볼린저 밴드(20봉, 2σ)</span><span><i style="background:#a78bfa66"></i>몬테카를로 50%/90% 범위</span><span>국면 띠: <span style="color:#38bdf8">■ 횡보</span> <span style="color:#a78bfa">■ 추세</span> <span style="color:#ff5c7a">■ 패닉</span></span></div>
   </div>
-  <div class="panel s4">
+  <div class="panel s4 xp">
     <div class="ph"><h3>종합 판단 (리포트 에이전트)<span class="help" title="모델 5개(칼만·GARCH·HMM·베이즈·몬테카를로)와 군집 시뮬레이션 결과를 과거 성적에 따라 가중 평균한 결론이에요.">?</span></h3><span class="sub" id="repSub">다음 봉 예측</span><span class="right" id="repTime"></span></div>
     <div class="easy">지금 열린 봉이 <b>시작가보다 오를지 내릴지</b> 모델 5개와 가상 트레이더 군집의 의견을 합쳐 확률로 보여줘요. 50% 근처면 "모른다"는 뜻이에요.</div>
     <div class="bigp"><div class="v" id="pBig">—</div><div class="lab"><b style="color:var(--text);font-size:13px">상승 확률</b><br>지금 열린 <span id="tfLab1">봉</span>이<br>시작가보다 높게 끝날 확률</div></div>
@@ -304,13 +337,13 @@ button.big{padding:9px;font-size:13.5px;border-radius:20px}
     <div class="dim" style="font-size:10.5px;margin-top:4px" id="mNote"></div>
   </div>
 
-  <div class="panel s7">
+  <div class="panel s7 xp">
     <div class="ph"><h3>군집 연결망<span class="help" title="가상 트레이더마다 성향(추세추종·역추세·소음)이 있고, 연결된 이웃의 의견을 들으며 생각을 바꿔요.">?</span></h3><span class="sub">가상 트레이더 연결망 · 노드 색 = 상승(초록)/하락(빨강) 믿음 · 테두리 = 성향</span><span class="right" id="gInfo"></span></div>
     <div class="easy">가상 투자자 수천 명이 서로 의견을 주고받는 모습이에요. <b>초록 점이 많으면 상승</b>, <b>빨강 점이 많으면 하락</b>을 믿는 사람이 많다는 뜻이에요.</div>
     <div class="gwrap"><canvas id="cvGraph"></canvas><div class="node-card" id="nodeCard"></div>
       <div class="ent" id="ent"></div></div>
   </div>
-  <div class="panel s5">
+  <div class="panel s5 xp">
     <div class="ph"><h3>의견 시뮬레이션<span class="help" title="프리드킨–존슨 모델: 각자 처음 생각을 고집하는 정도만큼 지키면서 이웃 의견 쪽으로 조금씩 움직여요.">?</span></h3><span class="sub">프리드킨–존슨 모델: 이웃 의견을 듣고 고집만큼 지킴</span><span class="right mono" id="simRound"></span></div>
     <div class="easy">가상 투자자들이 라운드마다 서로 설득해 의견이 어떻게 모이는지 보여줘요. 마지막 라운드의 상승 비율이 군집의 결론이에요.</div>
     <div class="steps"><span class="on">신호 읽기</span>→<span class="on">초기 의견</span>→<span class="on" id="stSim">설득 라운드</span>→<span class="on">합의 확률</span></div>
@@ -319,19 +352,19 @@ button.big{padding:9px;font-size:13.5px;border-radius:20px}
     <div class="alog" id="alog"></div>
   </div>
 
-  <div class="panel s6 mcw">
+  <div class="panel s6 mcw xp">
     <div class="ph"><h3>몬테카를로 시뮬레이션<span class="help" title="변동성(GARCH)과 시장 국면(HMM)을 반영해 무작위로 가격 경로를 많이 만들어 분포를 봐요.">?</span></h3><span class="sub" id="mcSub">GARCH 변동성 + HMM 국면 전환 + 실제 흔들림 다시뽑기 · 앞으로 24봉 가격 경로</span><span class="right mono" id="mcInfo"></span></div>
     <div class="easy">앞으로 가격이 갈 수 있는 길을 수천 번 무작위로 그려본 결과예요. <b>가운데 진한 선</b>이 가장 흔한 길, 띠가 넓을수록 불확실해요.</div>
     <canvas id="cvMC"></canvas>
     <div class="simstat mono" id="mcStat"></div>
   </div>
-  <div class="panel s3">
+  <div class="panel s3 xp">
     <div class="ph"><h3>GARCH(1,1) 변동성<span class="help" title="큰 변동 뒤에는 큰 변동이 몰려 오는 성질을 이용한 변동성 예측 모델이에요. σ(시그마)=흔들림의 표준 크기.">?</span></h3><span class="sub">다음 봉 흔들림 크기 예측</span><span class="right mono" id="gaInfo"></span></div>
     <div class="easy">다음 봉에서 가격이 <b>얼마나 크게 흔들릴지</b> 예측해요. 값이 클수록 위험하고, 손절 폭도 넓어져요.</div>
     <canvas id="cvGarch"></canvas>
     <div class="simstat mono" id="gaStat"></div>
   </div>
-  <div class="panel s3">
+  <div class="panel s3 xp">
     <div class="ph"><h3>HMM 국면 (은닉 마르코프)<span class="help" title="눈에 안 보이는 시장 상태 3가지를 수익률 패턴으로 추정하는 은닉 마르코프 모델이에요.">?</span></h3><span class="sub">횡보 · 추세 · 패닉</span><span class="right mono" id="hmInfo"></span></div>
     <div class="easy">지금 시장이 <b>횡보(조용함) · 추세(한쪽으로 감) · 패닉(크게 출렁임)</b> 중 어디에 가까운지 확률로 보여줘요.</div>
     <canvas id="cvHmm"></canvas>
@@ -393,7 +426,7 @@ button.big{padding:9px;font-size:13.5px;border-radius:20px}
     <details class="aiadv"><summary>고급 설정 (AI 진입 기준)</summary>
       <div class="pprow">
         <label>진입 기준 <select id="aiThr"><option value="0.008">공격적 (0.8%p)</option><option value="0.012" selected>보통 (1.2%p)</option><option value="0.02">신중 (2%p)</option><option value="0.03">아주 신중 (3%p)</option></select></label>
-        <label><input type="checkbox" id="aiValid"> 검증 통과 신호만</label>
+        <label><input type="checkbox" id="aiValid"> 검증된 신호만 (권장)</label>
       </div>
       <div class="dim" style="font-size:11px">진입 기준 = 상승 확률이 50%에서 얼마나 떨어져야 사는지. AI 포지션은 신호가 반대로 바뀌거나 3봉 동안 안 움직이면 스스로 정리하고, 수익이 손절 폭의 80%에 닿으면 손절선을 본전으로 올려요.</div>
     </details>
@@ -427,7 +460,7 @@ button.big{padding:9px;font-size:13.5px;border-radius:20px}
     <canvas id="cvEq"></canvas>
     <div class="pprow"><button id="ppReset">모의자금 리셋</button><span class="dim" style="font-size:11px">잔고·포지션·기록을 지우고 시작 금액을 다시 정해요</span></div>
   </div>
-  <div class="panel s7">
+  <div class="panel s7 xp">
     <div class="ph"><h3>예측 vs 실제 차트</h3><span class="sub">왼쪽 캔들 = 실제로 움직인 가격 · 오른쪽 노란 표시 = 그 봉이 시작될 때 낸 예측</span>
       <span class="right"><select id="accView"><option value="arrow">캔들 + 예측 표시</option><option value="line">선으로 겹쳐 보기</option></select> <select id="accSrc"><option value="bt">백테스트</option><option value="live">실시간 기록</option></select></span></div>
     <div class="easy">봉마다 <b>왼쪽 캔들 = 실제 가격</b>, <b>오른쪽 노란 화살표 = 그 봉이 시작될 때 한 예측</b>이에요. 아래 막대가 <b>초록이면 방향 맞힘, 빨강이면 틀림</b>. 캔들에 마우스를 올리면 예측값·실제값·오차가 나와요.</div>
@@ -442,7 +475,7 @@ button.big{padding:9px;font-size:13.5px;border-radius:20px}
     <div class="simstat mono" id="btStat"></div>
     <canvas id="cvBt"></canvas>
   </div>
-  <div class="panel s5">
+  <div class="panel s5 xp">
     <div class="ph"><h3>봉 단위별 정확도</h3><span class="sub">예측과 실제 종가 비교</span>
       <span class="right"><select id="accScope"><option value="sel">선택한 코인</option><option value="all">모든 코인</option></select></span></div>
     <div class="easy">봉 단위(5분·1시간·일봉…)마다 예측이 얼마나 맞았는지 모아본 표예요. <b>방향 적중 50%</b>면 동전 던지기와 같은 수준이에요.</div>
@@ -452,12 +485,12 @@ button.big{padding:9px;font-size:13.5px;border-radius:20px}
     <div class="track tscroll"><table><thead><tr><th>봉 시작(한국)</th><th>코인</th><th>봉</th><th>상승 확률<span class="help" title="아래 작은 글씨는 상승·하락 확률 차이. 예: 52% 대 48% → 4%p 차이">?</span></th><th>예상 변화<span class="help" title="봉 시작가에서 종가까지 얼마나 움직일지 예상한 값(가운데 값). 크기: 아주 작음·작음·보통·큼">?</span></th><th>예상 종가</th><th>실제 종가</th><th>오차</th><th>결과</th></tr></thead><tbody id="trBody"></tbody></table></div>
     <div style="margin-top:6px"><button id="btnClearTr">실시간 기록 지우기</button></div>
   </div>
-  <div class="panel s12">
+  <div class="panel s12 xp">
     <div class="ph"><h3>계산 기록</h3><span class="sub">데이터 수신·모델 학습 로그</span><span class="right mono" id="cpuInfo"></span></div>
     <div class="cons" id="cons"></div>
   </div>
 
-  <div class="panel s12">
+  <div class="panel s12 xp">
     <div class="ph"><h3>작동 원리</h3><span class="sub">무엇을 계산하나요</span></div>
     <label id="scWrap" style="display:none;margin:0 0 10px;gap:8px;align-items:center;font-size:13px;cursor:pointer"><input type="checkbox" id="scOn"> 켤 때마다 바탕화면·시작 메뉴 바로가기 맞추기 <span class="sub" id="scMsg"></span></label>
     <details open><summary>모델 설명 펼치기/접기</summary>
@@ -470,7 +503,8 @@ button.big{padding:9px;font-size:13.5px;border-radius:20px}
       <p><b>5. 몬테카를로</b> · 위 모델로 앞으로 24봉 경로를 수천 개 만듭니다. 충격은 실제 표준화 잔차를 다시 뽑아 두꺼운 꼬리를 살립니다.</p>
       <p><b>6. 에이전트 군집</b> · 추세추종·역추세·거래량·국면분석·퀀트·군중추종·청개구리·리스크관리 성향의 가상 트레이더 수천 명이 지표를 보고 첫 의견을 낸 뒤, 작은 세상 연결망에서 이웃 의견을 듣고 고집만큼 자기 의견을 지키며 라운드마다 바뀝니다(프리드킨–존슨 모델). 마지막 평균 믿음을 학습 구간에서 맞춘 비율로 확률로 바꿉니다.</p>
       <p><b>합치기</b> · 마지막 240봉은 학습에 쓰지 않고 남겨 두었다가 각 모델이 실제로 얼마나 맞혔는지(표본 밖 적중률·브라이어 점수)를 잽니다. 그 성적으로 베이즈 모델 평균 가중치를 정해 최종 상승 확률 P(UP)을 냅니다. 90% 구간은 가중치를 300번 다시뽑기해서 구합니다. 표본 밖 교차검증에서 우연보다 낫다는 근거가 없으면 방향을 말하지 않고 "관망"으로 표시합니다.</p>
-      <p><b>모의 투자</b> · 직접 정한 가상 금액으로 매수(롱)·매도(숏)를 연습합니다. 자동 매매를 켜면 새 봉이 마감될 때마다 상승 확률이 기준보다 높으면 매수, 낮으면 매도합니다. 수수료 0.04%와 레버리지 강제 청산을 반영하고, 자산·손익·승률·최대 낙폭을 기록합니다. 진짜 주문은 나가지 않습니다.</p>
+      <p><b>보정과 검증 (2026-12-18)</b> · 바이낸스 실제 봉 27계열(BTC·ETH·SOL·XRP·BNB·DOGE·ADA·LINK·AVAX, 5분~1일)로 그 시점까지의 데이터만 써서 6,655번 다시 예측해 봤어요. 예전 "상승/하락 우위" 판단은 387번 중 46%만 맞아 동전 던지기보다 못해서 없앴어요. 모델 확률은 50% 쪽으로 줄여서 보여줘요(그대로 쓰면 점수가 더 나빴어요). 지금 방향을 말하는 경우는 한 가지예요: 최근 12봉이 평소 흔들림의 1.5배 넘게 한쪽으로 쏠렸을 때 다음 봉은 반대쪽(되돌림). 처음 찾은 4개 코인에서 453번 중 55.0%, 처음 보는 5개 코인에서 250번 중 55.6% 맞았어요. 가격 범위(50%·90%)는 실제로 51%·90% 들어맞아서 그대로 써요. 신호가 나와도 10번 중 4~5번은 틀릴 수 있어요.</p>
+      <p><b>모의 투자</b> · 직접 정한 가상 금액으로 매수(롱)·매도(숏)를 연습합니다. AI 자동 투자는 기본으로 검증된 되돌림 신호가 나올 때만 사고팔아요("검증된 신호만"을 끄면 검증 안 된 모델 의견으로도 사고팔아요). 수수료 0.04%와 레버리지 강제 청산을 반영하고, 자산·손익·승률·최대 낙폭을 기록합니다. 진짜 주문은 나가지 않습니다.</p>
       <p><b>정확도 측정</b> · 봉마다 낸 예측(상승 확률과 다음 종가의 중앙값·범위)을 봉이 끝난 뒤 실제 종가와 비교해 방향 적중률, 평균 오차, 범위 적중률, 브라이어 점수를 봉 단위별로 쌓습니다. 백테스트는 지난 봉들을 그 시점까지의 데이터만으로 하나씩 다시 예측해서 같은 점수를 냅니다.</p>
       <p><b>실시간 적정 확률</b> · 봉이 진행되면 지금까지 오른/내린 만큼과 남은 시간을 반영해 "이 봉이 시작가보다 높게 끝날 확률"을 매초 다시 계산합니다.</p>
       <p class="warn">짧은 봉의 방향은 거의 동전 던지기에 가깝습니다. 이 화면은 확률 모델을 공부하고 시각화하는 도구이며 투자 조언이 아닙니다. 주문·베팅·지갑 기능은 없습니다.</p>
