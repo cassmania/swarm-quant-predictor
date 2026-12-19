@@ -433,6 +433,28 @@ const Q = (() => {
     return clamp(Phi((x + mu * remFrac) / (sigBp * Math.sqrt(remFrac))), 0.001, 0.999);
   }
 
+  // 영상(가드 규칙) 이식: 손절·익절 중 익절에 먼저 닿을 확률(드리프트 있는 브라운 운동 근사)과 켈리 비율.
+  // 러스트 engine::gate 와 같은 식. q0 = 수수료 포함 본전 확률, edge = q − q0.
+  function gate(pUp, sigBp, side, tp, stop, fee) {
+    const p = clamp(side > 0 ? pUp : 1 - pUp, 0.001, 0.999), s = Math.max(1, sigBp), mu = s * PhiInv(p);
+    const a = tp * 1e4, b = stop * 1e4, th = 2 * mu / (s * s);
+    let q;
+    if (Math.abs(th) < 1e-9) q = b / (a + b);
+    else { const eb = Math.exp(clamp(th * b, -50, 50)), ea = Math.exp(clamp(-th * a, -50, 50)); q = (1 - eb) / (ea - eb); }
+    q = clamp(q, 0, 1);
+    const win = tp - 2 * fee, loss = stop + 2 * fee, q0 = loss / (win + loss);
+    return { q, q0, edge: q - q0, kelly: win > 0 ? (q * win - (1 - q) * loss) / win : -1 };
+  }
+  // 바이낸스 호가(depth) → 최우선 호가·호가 차이·중간가 ±band 안 물량(USDT). 러스트 data::book_sum 과 같은 식.
+  function bookSum(v, band) {
+    const side = (k) => (v && Array.isArray(v[k]) ? v[k] : []).map((x) => [+x[0], +x[1]]).filter(([p, q]) => p > 0 && q >= 0);
+    const bids = side("bids"), asks = side("asks"); if (!bids.length || !asks.length) return null;
+    const bid = bids[0][0], ask = asks[0][0], mid = (bid + ask) / 2;
+    const dBid = bids.filter(([p]) => p >= mid * (1 - band)).reduce((s, [p, q]) => s + p * q, 0);
+    const dAsk = asks.filter(([p]) => p <= mid * (1 + band)).reduce((s, [p, q]) => s + p * q, 0);
+    return { bid, ask, spread: (ask - bid) / mid, dBid, dAsk };
+  }
+
   function demoCandles(seed, base, n = 1000, now = Date.now(), step = 300000) {
     const R = rng(seed); const out = []; let p = base, k = 0; const t0 = Math.floor(now / step) * step - (n - 1) * step;
     const mu = [0.3, -0.2, -1.5], sd = [12, 25, 60], A = [[0.97, 0.025, 0.005], [0.03, 0.95, 0.02], [0.05, 0.1, 0.85]];
@@ -445,6 +467,6 @@ const Q = (() => {
     return out;
   }
 
-  return { Phi, PhiInv, sigmoid, logit, clamp, mean, variance, quantile, rng, gauss, analyze, fairValue, demoCandles, PERSONAS, MODELS, ema, rsi, metrics, kalmanFit, kalmanRun, garchFit, garchRun, hmmFit, hmmRun, bayesFit, bayesRun };
+  return { Phi, PhiInv, sigmoid, logit, clamp, mean, variance, quantile, rng, gauss, analyze, fairValue, gate, bookSum, demoCandles, PERSONAS, MODELS, ema, rsi, metrics, kalmanFit, kalmanRun, garchFit, garchRun, hmmFit, hmmRun, bayesFit, bayesRun };
 })();
 if (typeof module !== "undefined") module.exports = Q;

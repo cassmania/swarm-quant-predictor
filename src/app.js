@@ -735,11 +735,61 @@ function magLine(res, f) {
   const m = predMag(f.o, b[2], res.pEns, b[1], b[3]), cur = res.mc.cur, dc = b[2] - cur;
   return `<div class="magline"><b class="${m.mixed ? "warn" : m.d >= 0 ? "up" : "down"}">이번 봉 예상: ${m.txt}</b>${magTag(m)}<span>봉 시작가 ${fmtPx(f.o)} → 예상 종가 ${fmtPx(b[2])}${isFinite(cur) ? ` · 지금 가격(${fmtPx(cur)})보다 ${usdDiff(dc)}` : ""}</span><span>${m.gapTxt} · 크기 '${m.name}'은 ${["거의 제자리라는 뜻이에요", "조금 움직일 거라는 뜻이에요", "눈에 띄게 움직일 거라는 뜻이에요", "크게 움직일 거라는 뜻이에요"][m.lv]}</span></div>`;
 }
+/* ---------- 시장 비교: Kalshi 15분 '오를까?' (앱에서만, 읽기 전용) ----------
+   Polymarket 은 한국에서 막혀(HTTP 451) 같은 꼴의 Kalshi 시장을 씀. 브라우저 요청은 Kalshi 가 막음(403).
+   15분 창 = 5분봉 3개. 창 중간쯤 우리·시장 확률을 같은 순간에 기록하고, 창이 끝나면 둘 다 브라이어로 채점. */
+const KS = { d: {}, busy: false, at: 0, err: "" }, KS_COINS = ["BTC", "ETH", "SOL", "XRP", "DOGE"];
+function ksOurs(C, d) {
+  const res = C && C.res, K = C ? C.k : []; if (!res || C.mode !== "live") return NaN;
+  const a = K.find((c) => c.t === d.open); if (!a) return NaN;
+  const tau = Math.max(0, (d.close - Date.now()) / 300000), s3 = Math.sqrt(3); // 남은 시간(5분봉 개수)
+  return Q.fairValue(Q.Phi(s3 * Q.PhiInv(res.pEns)), res.sigNext * s3, a.o, K[K.length - 1].c, Math.min(1, tau / 3));
+}
+async function ksTick() {
+  const s = ST.sel; if (!TAURI || ST.tf !== "5m" || !KS_COINS.includes(base(s)) || KS.busy || document.hidden || Date.now() - KS.at < 10000) return;
+  KS.busy = true; KS.at = Date.now();
+  try { KS.d[s] = await invoke("kalshi", { sym: s }); KS.err = ""; ksRecord(s); }
+  catch (e) { KS.err = String((e && e.message) || e); }
+  finally { KS.busy = false; renderKalshi(); }
+}
+function ksRecord(s) {
+  const d = KS.d[s], L = STORE.get("kalshi") || [], key = s + "|" + d.open;
+  if (L.some((e) => e.k === key) || (d.close - Date.now()) / (d.close - d.open) > 0.5) return;
+  const ours = ksOurs(ST.coins[s], d), mkt = (d.bid + d.ask) / 2; if (!isFinite(ours) || !(d.ask - d.bid <= 0.1)) return;
+  L.push({ k: key, s, t: d.open, ours, mkt, sp: d.ask - d.bid }); if (L.length > 500) L.splice(0, L.length - 500);
+  STORE.set("kalshi", L, true);
+}
+function ksScore() {
+  const L = STORE.get("kalshi") || []; let ch = false;
+  if (ST.tf === "5m") for (const e of L) {
+    if (e.r !== undefined) continue; const C = ST.coins[e.s]; if (!C) continue;
+    const K = C.k, a = K.find((c) => c.t === e.t), bi = K.findIndex((c) => c.t === e.t + 600000);
+    if (a && bi >= 0 && bi < K.length - 1) { e.r = K[bi].c >= a.o ? 1 : 0; ch = true; } // Kalshi: 시작 이상이면 '예'
+  }
+  if (ch) STORE.set("kalshi", L, true);
+  const sc = L.filter((e) => e.r !== undefined), n = sc.length, br = (k) => sc.reduce((s, e) => s + (e[k] - e.r) ** 2, 0) / n;
+  return { n, ours: n ? br("ours") : NaN, mkt: n ? br("mkt") : NaN };
+}
+function renderKalshi() {
+  const box = $("ksBox"); if (!box) return; box.style.display = TAURI ? "" : "none"; if (!TAURI) return;
+  const s = ST.sel, d = KS.d[s], set = (p, sub) => { $("ksP").textContent = p; $("ksP").className = "n"; $("ksSub").textContent = sub; };
+  if (!KS_COINS.includes(base(s))) set("—", `Kalshi 15분 시장은 ${KS_COINS.join("·")}만 있어요`);
+  else if (ST.tf !== "5m") set("—", "5분봉 화면에서만 비교해요 (15분 창 = 5분봉 3개)");
+  else if (!d || Date.now() >= d.close) set("—", KS.err ? "못 받았어요: " + KS.err : "받는 중…");
+  else {
+    const mkt = (d.bid + d.ask) / 2, ours = ksOurs(selC(), d), sp = d.ask - d.bid, diff = ours - mkt;
+    $("ksP").textContent = pct(mkt); $("ksP").className = "n " + (mkt > 0.5 ? "up" : "down");
+    $("ksSub").innerHTML = `${labelT(d.open)}–${labelT(d.close)} 창 · 시장 사는 값 ${(d.bid * 100).toFixed(1)}¢ / 파는 값 ${(d.ask * 100).toFixed(1)}¢ (차이 ${(sp * 100).toFixed(1)}¢) · 우리 ${pct(ours)} → 차이 <b class="${diff >= 0 ? "up" : "down"}">${isFinite(diff) ? sgn(diff * 100, 1) + "%p" : "—"}</b>${isFinite(diff) && Math.abs(diff) >= 0.025 && sp < 0.03 ? ' · <b class="warn">차이 2.5%p 이상</b>' : ""}`;
+  }
+  const S = ksScore();
+  $("ksScore").textContent = S.n ? `채점 ${S.n}번 · 브라이어(낮을수록 좋음) 우리 ${S.ours.toFixed(4)} vs 시장 ${S.mkt.toFixed(4)}${S.n < 30 ? " · 30번은 넘어야 믿을 만해요" : S.ours < S.mkt ? " · 우리가 더 정확" : " · 시장이 더 정확"}` : "창 중간쯤 우리·시장 확률을 같이 기록하고, 창이 끝나면 채점해요 (앱이 켜져 있을 때만)";
+}
 function renderFair() {
   const C = selC(), fv = fair(C); if (!fv) return;
   $("fvP").textContent = (fv.p * 100).toFixed(1) + "%"; $("fvP").className = "n " + (fv.p > 0.5 ? "up" : "down");
   const f = C.k[C.k.length - 1];
   $("fvSub").textContent = C.mode !== "live" ? "실시간 시세에서만 움직여요" : `봉 시작가 ${fmtPx(f.o)} → 지금 ${fmtPx(f.c)} (${sgn(fv.x, 1)}bp) · 남은 시간 ${fmtRem(fv.ms)}`;
+  renderKalshi();
 }
 
 /* ---------- 렌더: 가격 차트 ---------- */
@@ -1025,7 +1075,7 @@ const parseAmt = (v) => +String(v).replace(/[^0-9.]/g, "");
 function fmtGap(ms) { const m = Math.round(ms / 60000); if (m < 60) return `${Math.max(1, m)}분`; const h = Math.floor(m / 60); if (h < 48) return `${h}시간 ${m % 60}분`; return `${Math.floor(h / 24)}일 ${h % 24}시간`; }
 
 /* AI 설정 기본값 */
-const AI_DEF = { on: false, thr: 0.012, valid: true, lev: 3, max: 5, mBy: "pct", mPct: 5, mUsd: 0, noDup: true, fixEff: true, cd: 300, tpMode: "ai", tpPct: 2, slMode: "ai", slPct: 1 };
+const AI_DEF = { on: false, thr: 0.012, valid: true, lev: 3, max: 5, mBy: "pct", mPct: 5, mUsd: 0, noDup: true, fixEff: true, cd: 300, tpMode: "ai", tpPct: 2, slMode: "ai", slPct: 1, guard: true, edge: 0.025, rCap: 0.02 };
 const levOf = (A) => Math.max(1, Math.min(125, Math.round(+A.lev) || 1));
 const AIV = {}; // 코인별 지금 판단 (화면용, 저장 안 함)
 function aiOf(P) {
@@ -1248,6 +1298,39 @@ function aiPlan(P, A, g) {
   let margin = aiMargin(P, A); const cap = P.cash / (1 + lev * FEE), capped = margin > cap; if (capped) margin = Math.max(0, cap);
   return { stop, tp, lev, margin, capped, eq: equity(P), loss: margin * lev * (stop + 2 * FEE) };
 }
+/* ---------- 가드 규칙 (영상 'GROK trading system'의 매매 규칙을 선물 모의 투자에 맞게 옮김) ----------
+   엣지 = 익절선에 손절선보다 먼저 닿을 확률 − 수수료 포함 본전 확률 ≥ 기준(2.5%p), 켈리 > 0,
+   크기 = 1/4 켈리(한 번에 잃는 돈 자산의 2% 이하, 증거금 설정이 상한), 호가 차이 ≤ 0.05%, 가격 ±0.1% 안 물량 ≥ 거래 규모.
+   하나라도 걸리면 거부(veto). 확률 계산은 Q.gate(웹)·engine::gate(러스트) 같은 식. */
+const SPREAD_MAX = 0.0005, BOOK = {};
+async function fetchBook(s) {
+  const B = BOOK[s] || (BOOK[s] = {}); if (B.busy) return; B.busy = true;
+  try {
+    const r = TAURI ? await invoke("book", { sym: s }) : Q.bookSum(await getJSON(`https://api.binance.com/api/v3/depth?symbol=${s}&limit=100`, 6000), 0.001);
+    if (!r) throw new Error("호가 형식 오류");
+    Object.assign(B, r, { at: Date.now(), err: "" });
+  } catch (e) { B.err = String((e && e.message) || e); B.at = Date.now(); }
+  finally { B.busy = false; }
+}
+function aiGuard(P, A, g, L) {
+  const side = g.d || Math.sign(g.score) || 1;
+  // 앞으로의 방향 확률만 쓴다. 봉 안 실시간 확률(g.pf)은 이미 움직인 가격이 섞여 있어 추세로 쓰면 엣지가 부풀어요.
+  const pUp = g.res.signal ? (g.res.decision === "up" ? CAL.p : 1 - CAL.p) : g.res.pEns;
+  const G = Q.gate(pUp, g.sig * 1e4, side, L.tp, L.stop, FEE), rf = Math.min(A.rCap, Math.max(0, G.kelly) / 4);
+  G.side = side; G.rf = rf; G.margin = Math.min(L.margin, rf * equity(P) / (L.lev * (L.stop + 2 * FEE)));
+  G.veto = G.edge < A.edge ? `엣지 ${sgn(G.edge * 100, 1)}%p가 기준 ${(A.edge * 100).toFixed(1)}%p보다 작아요 (이길 확률 ${pct(G.q)} · 본전 ${pct(G.q0)})`
+    : G.kelly <= 0 ? "켈리 0: 우위가 없어요" : !(G.margin >= 1) ? "1/4 켈리·위험 한도로 줄이니 1 USDT도 안 돼요" : "";
+  return G;
+}
+function bookVeto(s, side, notional) {
+  const B = BOOK[s];
+  if (!B || !B.at || Date.now() - B.at > 15000) { fetchBook(s); return "호가 확인 중"; }
+  if (B.err) return "호가를 못 받았어요: " + B.err;
+  if (B.spread > SPREAD_MAX) return `호가 차이 ${pp(B.spread, 3)}가 ${pp(SPREAD_MAX)}보다 커요`;
+  const dep = side > 0 ? B.dAsk : B.dBid;
+  if (dep < notional) return `물량 부족 (가격 ±0.1% 안 ${fmtUsd(dep, 0)} < 거래 규모 ${fmtUsd(notional, 0)})`;
+  return "";
+}
 function dataList() {
   const P = paper(), s = new Set(watchList());
   if (P) { (P.orders || []).forEach((o) => s.add(o.s)); const A = aiOf(P); if (A.on) A.coins.forEach((c) => s.add(c)); }
@@ -1257,7 +1340,9 @@ function aiList(P) { const A = aiOf(P); return uniq([...A.coins, ...P.pos.filter
 function aiStep() {
   const P = paper(); if (!P || ST.catching) return; const A = aiOf(P); const now = Date.now(); let changed = false;
   for (const s of aiList(P)) {
-    const g = aiSignal(s, A); AIV[s] = g; if (!A.on || g.wait) continue;
+    const g = aiSignal(s, A); AIV[s] = g;
+    if (!g.wait) { const L0 = aiPlan(P, A, g); g.G = L0.skip ? null : aiGuard(P, A, g, L0); }
+    if (!A.on || g.wait) continue;
     const px = pxOf(s); if (!isFinite(px)) continue;
     // 1) 열린 AI 포지션 관리
     for (const q of P.pos.filter((q) => q.s === s && q.ai)) {
@@ -1274,6 +1359,14 @@ function aiStep() {
     if (P.pos.filter((q) => q.ai).length >= A.max) { g.why = `최대 포지션 ${A.max}개가 다 차서 기다려요 · ` + g.why; continue; }
     const L = aiPlan(P, A, g); if (L.skip) { g.why = L.skip + " · " + g.why; continue; }
     if (!(L.margin >= 1)) { g.why = "쓸 수 있는 현금이 부족해요 · " + g.why; continue; }
+    if (A.guard) {
+      const G = aiGuard(P, A, g, L); g.G = G;
+      if (G.veto) { g.veto = G.veto; g.why = "가드 거부: " + G.veto + " · " + g.why; continue; }
+      const bv = bookVeto(s, g.d, G.margin * L.lev);
+      if (bv) { g.veto = bv; g.why = (bv === "호가 확인 중" ? "" : "가드 거부: ") + bv + " · " + g.why; continue; }
+      L.margin = G.margin; L.loss = L.margin * L.lev * (L.stop + 2 * FEE);
+      g.why = `가드 통과 · 엣지 ${sgn(G.edge * 100, 1)}%p · 1/4 켈리로 자산의 ${pp(G.rf)}까지만 위험 · ` + g.why;
+    }
     const sl = px * (1 - g.d * L.stop), tp = px * (1 + g.d * L.tp);
     const why = `AI ${g.d > 0 ? "매수" : "매도"} · 점수 ${sgn(g.score * 100)}%p · 손절 ${pp(L.stop)} · 익절 ${pp(L.tp)}`;
     const q = openPos(s, g.d, L.margin, L.lev, why, true, { ai: true, sl, tp, risk: L.stop, loss: L.loss, autoM: !A.fixEff });
@@ -1300,7 +1393,7 @@ function syncAiUi() {
   const P = paper(); if (!P) return; const A = aiOf(P); A.lev = levOf(A); if (!LEVS.includes(A.lev)) $("aiLev").insertAdjacentHTML("beforeend", `<option value="${A.lev}">${A.lev}x</option>`);
   $("aiLev").value = String(A.lev); $("aiNoDup").checked = !!A.noDup; $("aiFixEff").checked = !!A.fixEff; $("aiMax").value = A.max; $("aiCd").value = A.cd;
   document.querySelectorAll('input[name="aiTp"]').forEach((r) => (r.checked = r.value === A.tpMode)); document.querySelectorAll('input[name="aiSl"]').forEach((r) => (r.checked = r.value === A.slMode));
-  $("aiTpPct").value = A.tpPct; $("aiSlPct").value = A.slPct; $("aiThr").value = String(A.thr); $("aiValid").checked = !!A.valid;
+  $("aiTpPct").value = A.tpPct; $("aiSlPct").value = A.slPct; $("aiThr").value = String(A.thr); $("aiValid").checked = !!A.valid; $("aiGuard").checked = !!A.guard; $("aiEdge").value = String(A.edge);
   $("aiMPct").value = A.mPct; aiMarginUi(P, A); renderCoinChips();
 }
 function aiMarginUi(P, A) {
@@ -1330,6 +1423,8 @@ document.querySelectorAll('input[name="aiTp"],input[name="aiSl"]').forEach((r) =
 [["aiTpPct", "tpPct", "tpMode"], ["aiSlPct", "slPct", "slMode"]].forEach(([id, k, mk]) => $(id).addEventListener("change", () => { const A = AIP(); if (!A) return; const v = Math.max(0.05, Math.min(90, parseAmt($(id).value) || 0)); A[k] = +v.toFixed(2); A[mk] = "pct"; $(id).value = A[k]; syncAiUi(); aiCfgChanged(k === "tpPct" ? "익절 %" : "손절 %"); }));
 $("aiThr").addEventListener("change", () => { const A = AIP(); if (!A) return; A.thr = +$("aiThr").value; aiCfgChanged("진입 기준"); aiStep(); });
 $("aiValid").addEventListener("change", () => { const A = AIP(); if (!A) return; A.valid = $("aiValid").checked; aiCfgChanged("검증 통과 신호만"); aiStep(); });
+$("aiGuard").addEventListener("change", () => { const A = AIP(); if (!A) return; A.guard = $("aiGuard").checked; aiCfgChanged("가드 규칙"); aiStep(); });
+$("aiEdge").addEventListener("change", () => { const A = AIP(); if (!A) return; A.edge = +$("aiEdge").value; aiCfgChanged("엣지 기준"); aiStep(); });
 $("aiRun").addEventListener("click", () => { const P = paper(); if (!P) return; aiSet(!aiOf(P).on); });
 function renderCoinChips() {
   const A = AIP(); if (!A) return;
@@ -1350,7 +1445,14 @@ function renderAi() {
   $("aiState").innerHTML = `<i class="dotp"></i>${on ? `<b class="up">실행 중</b> · ${fmtRem(Date.now() - (A.since || Date.now()))}째 · 코인 ${A.coins.length}개 · AI 포지션 ${n}/${A.max} · 레버리지 ${levOf(A)}배` : "멈춤 · 실행을 누르면 AI가 스스로 사고팔아요"}`;
   $("aiNote").textContent = on ? "2초마다 판단해요. 사고판 이유는 아래 기록에 남아요. 모두 가상 자금이고 진짜 주문은 없어요." : "판단만 미리 보여줘요 (시세가 있는 코인만). 실행해야 실제(가상) 거래를 해요.";
   aiMarginUi(P, A);
-  $("aiView").innerHTML = list.slice(0, 40).map((s) => { const g = AIV[s] || aiSignal(s, A); const has = P.pos.find((q) => q.s === s && q.ai); const lab = has ? `<span class="${has.side > 0 ? "up" : "down"}">${has.side > 0 ? "롱 보유" : "숏 보유"}</span>` : g.wait ? '<span class="dim">대기</span>' : g.d > 0 ? '<span class="up">매수 신호</span>' : g.d < 0 ? '<span class="down">매도 신호</span>' : '<span class="warn">관망</span>'; return `<tr><td>${esc(base(s))}</td><td style="font-family:inherit">${lab}</td><td class="${g.score > 0 ? "up" : g.score < 0 ? "down" : ""}">${g.wait ? "—" : sgn(g.score * 100) + "%p"}</td><td style="font-family:inherit;white-space:normal;min-width:260px" class="dim">${esc(g.why)}</td></tr>`; }).join("") || `<tr><td colspan="4" class="dim" style="text-align:center;font-family:inherit">AI 코인을 추가해 주세요</td></tr>`;
+  // 점수 사다리: 엣지가 큰 코인부터. 네모 숫자 = 익절선에 먼저 닿을 확률(%)
+  const rows = list.slice(0, 40).map((s) => ({ s, g: AIV[s] || aiSignal(s, A) })).sort((a, b) => (b.g.G ? b.g.G.edge : -9) - (a.g.G ? a.g.G.edge : -9));
+  $("aiView").innerHTML = rows.map(({ s, g }) => {
+    const G = g.G, has = P.pos.find((q) => q.s === s && q.ai), vt = g.veto || (A.guard && g.d && G && G.veto);
+    const lab = has ? `<span class="${has.side > 0 ? "up" : "down"}">${has.side > 0 ? "롱 보유" : "숏 보유"}</span>` : g.wait ? '<span class="dim">대기</span>' : !g.d ? '<span class="warn">관망</span>' : vt ? '<span class="down">가드 거부</span>' : g.d > 0 ? '<span class="up">매수 신호</span>' : '<span class="down">매도 신호</span>';
+    const cls = !G ? "" : G.edge >= A.edge ? "up" : G.edge > 0 ? "flat" : "down";
+    return `<tr><td>${esc(base(s))}</td><td style="font-family:inherit">${lab}</td><td>${G ? `<span class="badge ${cls}" title="${G.side > 0 ? "롱" : "숏"}이면 익절선에 손절선보다 먼저 닿을 확률 · 본전 ${pct(G.q0)}">${Math.round(G.q * 100)}</span>` : "—"}</td><td class="${G ? (G.edge >= 0 ? "up" : "down") : ""}">${G ? sgn(G.edge * 100, 1) + "%p" : "—"}</td><td>${G ? (G.kelly > 0 ? pp(Math.min(A.rCap, G.kelly / 4)) : "0%") : "—"}</td><td class="${g.score > 0 ? "up" : g.score < 0 ? "down" : ""}">${g.wait ? "—" : sgn(g.score * 100) + "%p"}</td><td style="font-family:inherit;white-space:normal;min-width:260px" class="dim">${esc(g.why)}</td></tr>`;
+  }).join("") || `<tr><td colspan="7" class="dim" style="text-align:center;font-family:inherit">AI 코인을 추가해 주세요</td></tr>`;
   const L = A.log.slice(-80).reverse();
   const key = L.length ? L[0].t + "|" + A.log.length : "0"; if ($("aiLog")._k !== key) { $("aiLog")._k = key; $("aiLog").innerHTML = L.length ? L.map((x) => `<div><time>${kstDate(x.t)}</time><span class="${x.k === "buy" || x.k === "win" ? "up" : x.k === "sell" || x.k === "loss" ? "down" : x.k === "on" ? "warn" : ""}">${esc(x.txt)}</span></div>`).join("") : '<div class="dim">AI가 사고판 기록과 이유가 여기에 쌓여요</div>'; }
 }
@@ -1728,6 +1830,7 @@ function tick() {
   if (ST.dirty) { ST.dirty = false; drawPrice(); renderCoins(); }
   renderLiveAge(t);
   if (C.res) renderFair();
+  ksTick();
   if (paper() && t - lastPaperDraw > 2000) { lastPaperDraw = t; paperMark(false); aiStep(); renderPaper(); }
   if (paper() && t - (ST._alive || 0) > 10000) { ST._alive = t; aliveNow(); }
 }
@@ -1738,7 +1841,7 @@ $("btnRun").addEventListener("click", () => { watchList().forEach((s) => ST.queu
 const validSym = (s) => typeof s === "string" && /^[A-Z0-9]{2,20}USDT$/.test(s);
 async function init() {
   log("시작", `군집 퀀트 예측기 시작 · 계산 엔진 ${TAURI ? "Rust" : "자바스크립트(웹판)"}`);
-  await Promise.all([STORE.load("fav", DEF_FAV.slice()), STORE.load("ui", {}), STORE.load("acc", []), STORE.load("paper", null), STORE.load("bt", {}), STORE.load("view", "easy")]);
+  await Promise.all([STORE.load("fav", DEF_FAV.slice()), STORE.load("ui", {}), STORE.load("acc", []), STORE.load("paper", null), STORE.load("bt", {}), STORE.load("view", "easy"), STORE.load("kalshi", [])]);
   setView(STORE.get("view") === "pro" ? "pro" : "easy");
   const fv = STORE.get("fav"); ST.fav = Array.isArray(fv) ? fv.filter(validSym) : DEF_FAV.slice();
   const ui = STORE.get("ui") || {}; if (TFM[ui.tf]) ST.tf = ui.tf; if (validSym(ui.sel)) ST.sel = ui.sel; if (ui.accView === "line" || ui.accView === "arrow") $("accView").value = ui.accView;

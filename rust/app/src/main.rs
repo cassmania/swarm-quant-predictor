@@ -46,6 +46,16 @@ async fn tickers() -> Result<Value, String> {
 async fn krw() -> Result<f64, String> {
     blocking(data::krw).await
 }
+/// 호가 (AI 가드 규칙: 호가 차이·물량 확인)
+#[tauri::command]
+async fn book(sym: String) -> Result<Value, String> {
+    blocking(move || data::book(&sym)).await
+}
+/// Kalshi 15분 "오를까?" 시장 (읽기 전용)
+#[tauri::command]
+async fn kalshi(sym: String) -> Result<Value, String> {
+    blocking(move || data::kalshi(&sym)).await
+}
 #[tauri::command]
 async fn store_get(key: String) -> Result<Value, String> {
     blocking(move || store::get(&key)).await
@@ -188,7 +198,7 @@ fn main() {
     });
     tauri::Builder::default()
         .manage(LiveState { live, sink })
-        .invoke_handler(tauri::generate_handler![analyze, klines, klines_range, tickers, krw, store_get, store_set, app_info, live_open, live_watch, shortcut_set])
+        .invoke_handler(tauri::generate_handler![analyze, klines, klines_range, tickers, krw, book, kalshi, store_get, store_set, app_info, live_open, live_watch, shortcut_set])
         .run(tauri::generate_context!())
         .expect("실행 실패");
 }

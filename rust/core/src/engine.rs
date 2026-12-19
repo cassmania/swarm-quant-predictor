@@ -1268,6 +1268,26 @@ pub fn fair_value(p_pre: f64, sig_bp: f64, open_px: f64, now_px: f64, rem: f64) 
     clamp(phi((x + mu * rem) / (sig_bp * rem.sqrt())), 0.001, 0.999)
 }
 
+/// 손절·익절 중 익절에 먼저 닿을 확률(드리프트 있는 브라운 운동 근사)과 켈리 비율.
+/// 반환 (q 이길 확률, q0 수수료 포함 본전 확률, 켈리 비율). 웹판 Q.gate 와 같은 식.
+pub fn gate(p_up: f64, sig_bp: f64, side: f64, tp: f64, stop: f64, fee: f64) -> (f64, f64, f64) {
+    let p = clamp(if side > 0.0 { p_up } else { 1.0 - p_up }, 0.001, 0.999);
+    let s = sig_bp.max(1.0);
+    let mu = s * phi_inv(p);
+    let (a, b, th) = (tp * 1e4, stop * 1e4, 2.0 * mu / (s * s));
+    let q = if th.abs() < 1e-9 {
+        b / (a + b)
+    } else {
+        let eb = clamp(th * b, -50.0, 50.0).exp();
+        let ea = clamp(-th * a, -50.0, 50.0).exp();
+        (1.0 - eb) / (ea - eb)
+    };
+    let q = clamp(q, 0.0, 1.0);
+    let (win, loss) = (tp - 2.0 * fee, stop + 2.0 * fee);
+    let kelly = if win > 0.0 { (q * win - (1.0 - q) * loss) / win } else { -1.0 };
+    (q, loss / (win + loss), kelly)
+}
+
 /// 시험용 가상 캔들 (웹판 demoCandles 와 같은 수열)
 pub fn demo_candles(seed: f64, base: f64, n: usize, step: f64, now: f64) -> Vec<Candle> {
     let mut r = Rng::new(seed);
@@ -1310,6 +1330,26 @@ mod tests {
         let p = res["pEns"].as_f64().unwrap();
         assert!(p > 0.3 && p < 0.7, "pEns {}", p);
         assert_eq!(res["mc"]["band"].as_array().unwrap().len(), 24);
+    }
+    #[test]
+    fn gate_matches_js() {
+        // node: Q.gate(...) 값 (src/models.js) — 두 엔진이 같은 답을 내는지
+        let cases = [
+            ([0.5, 30.0, 1.0, 0.006, 0.004, 0.0004], [0.4, 0.48000000000000004, -0.1538461538461539]),
+            ([0.6, 30.0, 1.0, 0.006, 0.004, 0.0004], [0.6024159094034389, 0.48000000000000004, 0.23541521039122867]),
+            ([0.6, 30.0, -1.0, 0.006, 0.004, 0.0004], [0.21866911016076088, 0.48000000000000004, -0.5025594035369985]),
+            ([0.75, 12.0, 1.0, 0.0045, 0.0025, 0.0004], [0.9401770399796738, 0.4714285714285715, 0.886821426988572]),
+            ([0.45, 80.0, -1.0, 0.02, 0.01, 0.0004], [0.441715353556348, 0.36, 0.12768023993179384]),
+        ];
+        for (c, e) in cases {
+            let (q, q0, k) = gate(c[0], c[1], c[2], c[3], c[4], c[5]);
+            for (a, b) in [(q, e[0]), (q0, e[1]), (k, e[2])] {
+                assert!((a - b).abs() < 1e-6, "{:?}: {} vs {}", c, a, b);
+            }
+        }
+        // 50% 확률이면 수수료 때문에 언제나 본전보다 불리 → 켈리 0 이하
+        let (q, q0, k) = gate(0.5, 20.0, 1.0, 0.004, 0.004, 0.0004);
+        assert!(q < q0 && k < 0.0);
     }
     #[test]
     fn too_short() {

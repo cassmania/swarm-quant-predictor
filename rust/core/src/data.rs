@@ -79,6 +79,75 @@ fn valid_sym(sym: &str) -> bool {
     !sym.is_empty() && sym.len() <= 24 && sym.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
 }
 
+/// 호가(가드 규칙용): 바이낸스 → 공개 미러. 최우선 호가·호가 차이·중간가 ±0.1% 안 물량(USDT)
+pub fn book(sym: &str) -> Result<Value, String> {
+    if !valid_sym(sym) {
+        return Err("코인 이름이 이상해요".into());
+    }
+    let mut err = String::new();
+    for h in ["https://api.binance.com", "https://data-api.binance.vision"] {
+        match get(&format!("{}/api/v3/depth?symbol={}&limit=100", h, sym)) {
+            Ok(v) => match book_sum(&v, 0.001) {
+                Some(r) => return Ok(r),
+                None => err = "호가 형식 오류".into(),
+            },
+            Err(e) => err = e,
+        }
+    }
+    Err(err)
+}
+/// 웹판 Q.bookSum 과 같은 식
+pub fn book_sum(v: &Value, band: f64) -> Option<Value> {
+    let side = |k: &str| -> Vec<(f64, f64)> {
+        v[k].as_array().map(|a| a.iter().map(|x| (num(&x[0]), num(&x[1]))).filter(|(p, q)| *p > 0.0 && *q >= 0.0).collect()).unwrap_or_default()
+    };
+    let (bids, asks) = (side("bids"), side("asks"));
+    let (bid, ask) = (bids.first()?.0, asks.first()?.0);
+    let mid = (bid + ask) / 2.0;
+    let d_bid: f64 = bids.iter().filter(|(p, _)| *p >= mid * (1.0 - band)).map(|(p, q)| p * q).sum();
+    let d_ask: f64 = asks.iter().filter(|(p, _)| *p <= mid * (1.0 + band)).map(|(p, q)| p * q).sum();
+    Some(json!({ "bid": bid, "ask": ask, "spread": (ask - bid) / mid, "dBid": d_bid, "dAsk": d_ask }))
+}
+
+/// Kalshi(미국 규제 예측시장) 15분 "오를까?" 시장의 지금 회차. 공개 시세만 읽음(주문·계정 없음).
+/// Polymarket 은 한국에서 막혀(HTTP 451) 이걸 쓴다.
+pub fn kalshi(sym: &str) -> Result<Value, String> {
+    let b = base_of(sym);
+    if !KALSHI.contains(&b) {
+        return Err("이 코인은 Kalshi 15분 시장이 없어요".into());
+    }
+    let v = get(&format!("https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=KX{}15M&status=open&limit=5", b))?;
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(|e| e.to_string())?.as_millis() as f64;
+    parse_kalshi(&v, now).ok_or_else(|| "지금 열린 회차가 없어요".into())
+}
+pub const KALSHI: [&str; 5] = ["BTC", "ETH", "SOL", "XRP", "DOGE"];
+pub fn parse_kalshi(v: &Value, now: f64) -> Option<Value> {
+    for m in v["markets"].as_array()? {
+        let (Some(o), Some(c)) = (m["open_time"].as_str().and_then(iso_ms), m["close_time"].as_str().and_then(iso_ms)) else { continue };
+        if !(o <= now && now < c) {
+            continue;
+        }
+        let (bid, ask) = (num(&m["yes_bid_dollars"]), num(&m["yes_ask_dollars"]));
+        if !(bid >= 0.0 && ask > 0.0 && ask >= bid && ask <= 1.0) {
+            continue;
+        }
+        return Some(json!({ "ticker": m["ticker"], "open": o, "close": c, "bid": bid, "ask": ask,
+            "bidSz": num(&m["yes_bid_size_fp"]), "askSz": num(&m["yes_ask_size_fp"]), "strike": num(&m["floor_strike"]) }));
+    }
+    None
+}
+/// "2026-12-19T01:45:00Z" 또는 소수 초가 붙은 꼴 → 밀리초 (UTC)
+fn iso_ms(s: &str) -> Option<f64> {
+    let s = s.strip_suffix('Z')?;
+    let (d, t) = s.split_once('T')?;
+    let mut dp = d.split('-').map(|x| x.parse::<i64>().ok());
+    let (y, mo, da) = (dp.next()??, dp.next()??, dp.next()??);
+    let mut tp = t.split(':');
+    let (h, mi) = (tp.next()?.parse::<f64>().ok()?, tp.next()?.parse::<f64>().ok()?);
+    let sec = tp.next()?.parse::<f64>().ok()?;
+    Some(days_from_civil(y, mo as u32, da as u32) as f64 * 86_400_000.0 + (h * 3600.0 + mi * 60.0 + sec) * 1000.0)
+}
+
 pub fn parse_binance(v: &Value) -> Vec<Candle> {
     v.as_array()
         .map(|a| a.iter().map(|x| Candle { t: num(&x[0]), o: num(&x[1]), h: num(&x[2]), l: num(&x[3]), c: num(&x[4]), v: num(&x[5]) }).collect())
@@ -354,6 +423,38 @@ mod tests {
         assert_eq!(civil_from_days(days_from_civil(2024, 12, 31)), (2024, 12, 31));
         let dec = days_from_civil(2025, 12, 1) as f64 * 86_400_000.0;
         assert_eq!(next_open(dec, "1M"), jan);
+    }
+    #[test]
+    fn book_and_kalshi() {
+        // 웹판 Q.bookSum 과 같은 값 (node 로 잰 값)
+        let v = json!({"bids":[["100","1"],["99.95","2"],["99.8","5"]],"asks":[["100.02","3"],["100.1","1"],["100.3","9"]]});
+        let r = book_sum(&v, 0.001).unwrap();
+        assert!((r["dBid"].as_f64().unwrap() - 299.9).abs() < 1e-9);
+        assert!((r["dAsk"].as_f64().unwrap() - 400.16).abs() < 1e-9);
+        assert!((r["spread"].as_f64().unwrap() - 0.00019998000199976024).abs() < 1e-12);
+        assert!(book_sum(&json!({"bids":[],"asks":[]}), 0.001).is_none());
+        // Kalshi: 지금 시각이 열린 회차 안에 있을 때만 고른다
+        let m = json!({"markets":[
+            {"ticker":"OLD","open_time":"2026-12-19T01:15:00Z","close_time":"2026-12-19T01:30:00Z","yes_bid_dollars":"0.5","yes_ask_dollars":"0.52"},
+            {"ticker":"NOW","open_time":"2026-12-19T01:30:00.5Z","close_time":"2026-12-19T01:45:00Z","yes_bid_dollars":"0.9170","yes_ask_dollars":"0.9180","yes_bid_size_fp":"482.01","floor_strike":46648.1}]});
+        let open = iso_ms("2026-12-19T01:30:00Z").unwrap();
+        assert_eq!(open, days_from_civil(2026, 12, 19) as f64 * 86_400_000.0 + 5_400_000.0);
+        let k = parse_kalshi(&m, open + 60_000.0).unwrap();
+        assert_eq!(k["ticker"], "NOW");
+        assert_eq!(k["ask"].as_f64().unwrap(), 0.918);
+        assert!(parse_kalshi(&m, open + 3_600_000.0).is_none());
+    }
+    /// 실제 네트워크 확인용: cargo test -p sq-core --release -- --ignored live_book_kalshi --nocapture
+    #[test]
+    #[ignore]
+    fn live_book_kalshi() {
+        let b = book("BTCUSDT").unwrap();
+        println!("book {}", b);
+        assert!(b["spread"].as_f64().unwrap() >= 0.0 && b["dAsk"].as_f64().unwrap() > 0.0);
+        let k = kalshi("BTCUSDT").unwrap();
+        println!("kalshi {}", k);
+        assert!(k["ask"].as_f64().unwrap() > 0.0);
+        assert!(kalshi("ADAUSDT").is_err());
     }
     #[test]
     fn parse_and_agg() {

@@ -22,6 +22,8 @@ cargo build --release -p coinpredict --target x86_64-pc-windows-gnu
 ```
 고치는 동안에는 `cargo test -p sq-core --release`만 돌립니다(엔진 시험 + 규칙 검사).
 
+윈도우 PC(msvc판 러스트)에서 빌드하면 링크 단계에서 `resource.lib: file format not recognized`가 납니다(아이콘 리소스 도구가 빌드 PC 기준으로 MS 형식을 만듦). 그때는 `target/x86_64-pc-windows-gnu/release/build/coinpredict-*/out/resource.rc`의 아이콘 경로를 영문 경로로 바꿔 `windres -c 65001 r.rc -O coff -o r.o`로 만든 뒤 `resource.lib`에 덮어쓰고 같은 cargo 명령을 다시 돌립니다(2026-12-19 확인). gnu판 러스트로 바꾸는 방법은 한글 경로 때문에 링크가 안 됩니다.
+
 ## 빌드 폴더 지우기
 ```
 cd rust && cargo clean
@@ -38,3 +40,5 @@ cd rust && cargo clean
 - 차트 4개(가격, 예측 vs 실제, 백테스트 손익, 모의 자산)는 끌기·휠·더블클릭으로 움직인다(`panZoom`, `vpGet` in src/app.js).
 - 모의 투자의 AI 자동 투자(`aiSignal`·`aiPlan`·`aiStep`): 가상 자금으로만, 2초마다 판단, 손절·익절·본전 보호, 판단 기록.
 - 손익은 수수료(한쪽 0.05%)를 뺀 값이다.
+- 가드 규칙(AI 고급 설정, 기본 켬): 익절선에 먼저 닿을 확률 − 수수료 포함 본전 확률(엣지) ≥ 2.5%p, 켈리 > 0, 크기는 1/4 켈리(한 번 손절에 자산 2% 이하), 호가 차이 ≤ 0.05%, 가격 ±0.1% 안 물량 ≥ 거래 규모. 확률 식은 `engine::gate`(러스트)·`Q.gate`(웹), 호가는 `data::book`. AI 표는 엣지 큰 순서의 점수 사다리.
+- 시장 비교(앱 전용, 5분봉·전문가 화면): Kalshi 15분 "오를까?" 시장 가격(`data::kalshi`, 읽기 전용)과 우리 15분 창 확률을 창 중간에 같이 기록하고 창이 끝나면 브라이어로 채점(저장 키 `kalshi`, 최대 500건). Polymarket은 한국에서 HTTP 451로 막혀 쓰지 않음. 실제 연결 확인: `cargo test -p sq-core --release --lib -- --ignored live_book_kalshi --nocapture`.
