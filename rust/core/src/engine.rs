@@ -1224,7 +1224,7 @@ pub fn analyze(k: &[Candle], opt: &Opt) -> Result<Value, String> {
     met_j.insert("ensemble".into(), ej);
     let band_j: Vec<Value> = band.iter().map(|b| json!(b)).collect();
     if opt.lite {
-        return Ok(json!({ "lite": true, "m": m, "T": tt, "pEns": p_ens, "ciLo": ci_lo, "ciHi": ci_hi, "decision": decision, "why": why, "live": live_j, "met": met_j, "sigNext": f.gar.sig[m], "mc": { "H": hz, "band": band_j, "cur": cur, "pUp1": p_up1 }, "ms": ms }));
+        return Ok(json!({ "lite": true, "edge": crate::edge::predict(k), "m": m, "T": tt, "pEns": p_ens, "ciLo": ci_lo, "ciHi": ci_hi, "decision": decision, "why": why, "live": live_j, "met": met_j, "sigNext": f.gar.sig[m], "mc": { "H": hz, "band": band_j, "cur": cur, "pUp1": p_up1 }, "ms": ms }));
     }
     let sample: Vec<Vec<f64>> = (0..keep).map(|i| paths[i * hz..i * hz + hz].iter().map(|&v| cur * (v as f64 / 1e4).exp()).collect()).collect();
     let term_f32: Vec<f32> = term_sorted.iter().map(|&v| v as f32).collect();
@@ -1232,6 +1232,7 @@ pub fn analyze(k: &[Candle], opt: &Opt) -> Result<Value, String> {
     let hm = &p.hmm;
     Ok(json!({
         "engine": "rust",
+        "edge": crate::edge::predict(k),
         "D": { "c": d.c, "r": d.r, "ema9": d.ema9, "ema21": d.ema21, "rsi": d.rsi, "vwap": d.vwap, "bb": { "up": d.bb.up, "lo": d.bb.lo } },
         "P": {
             "kal": { "ql": p.kal.ql, "qs": p.kal.qs, "R": p.kal.r },

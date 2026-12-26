@@ -177,29 +177,29 @@ const ENG = {
   },
 };
 
-/* ---------- 예측 보정 (2026-12-18, 실제 과거 시세로 검증) ----------
-   검증: 바이낸스 실제 봉 27계열(BTC·ETH·SOL·XRP·BNB·DOGE·ADA·LINK·AVAX, 5분~1일), 표본 밖 6655개 지점.
-   - 기존 방향 판단(상승/하락 우위)은 387번 중 46%만 맞아 동전 던지기보다 못했어요 → 쓰지 않아요.
-   - 모델 확률은 50% 쪽으로 줄여요(k=0.2). 그대로 쓰면 브라이어 점수가 50%만 말하는 것보다 나빴어요.
-   - 남긴 신호: 최근 12봉이 평소 흔들림의 1.5배 넘게 한쪽으로 쏠리면 다음 봉은 반대쪽(되돌림).
-     처음 찾은 4개 코인 453번 55.0%, 처음 보는 5개 코인 250번 55.6% → 합쳐 703번 중 약 55%.
-   - 가격 범위(몬테카를로 50%·90% 띠)는 이미 잘 맞아서 그대로 둬요: 다음 봉 50%띠 51%, 90%띠 90%. */
-const CAL = { k: 0.2, z: 1.5, p: 0.552, n: 703, hitOld: 0.46, nOld: 387, band50: 0.51, band90: 0.90, nBand: 1994 };
-function mom12z(k, sigBp) {
-  const n = k.length; if (n < 14 || !(sigBp > 0)) return 0;
-  return Math.log(k[n - 1].c / k[n - 13].c) / Math.max(sigBp / 1e4, 1e-6) / Math.sqrt(12);
+/* ---------- 예측 판단 (2026-12-27, 미리 학습한 방향 모델) ----------
+   학습: 바이낸스 14개 코인 2024-01~2026-06 (1시간 이하 봉). 성적: 학습에 안 쓴 2026-07~12 와 처음 보는 5개 코인(Q.EDGE[봉].test).
+   - 5분·30분·1시간봉만 방향을 말한다. 4시간봉 이상은 어떤 방법도 50%와 다르다는 근거가 없어 관망으로 둔다
+     (예전 12봉 되돌림 규칙은 2026 상반기 일봉에서 45.7%였는데 55%로 표시하고 있었음).
+   - 가격 범위(몬테카를로 띠)는 예전 검증 그대로: 다음 봉 50%띠 51%, 90%띠 90%. */
+const CAL = { k: 0.2, band50: 0.51, band90: 0.90, nBand: 1994 };
+/** 마지막 시험 성적: tier 0 전체 · 1 신호 · 2 강한 신호 → { p: 맞힌 비율, n: 횟수 } */
+function edgeHit(ms, tier) {
+  const T = Q.EDGE[ms] && Q.EDGE[ms].test; if (!T) return null;
+  const k = ["all", "t1", "t2"][tier], a = T["seen_" + k], b = T["unseen_" + k], n = a[1] + b[1];
+  return { p: (a[0] * a[1] + b[0] * b[1]) / n, n };
 }
 function calib(r, k) {
   if (!r || r.calibrated) return r;
-  const z = mom12z(k, r.sigNext), sh = (v) => 0.5 + CAL.k * (v - 0.5);
-  r.pRaw = r.pEns; r.ciLoRaw = r.ciLo; r.ciHiRaw = r.ciHi; r.decisionRaw = r.decision; r.whyRaw = r.why; r.mom12z = z;
-  if (Math.abs(z) > CAL.z) {
-    const up = z < 0; r.decision = up ? "up" : "down"; r.pEns = up ? CAL.p : 1 - CAL.p;
-    r.ciLo = r.pEns - 0.03; r.ciHi = r.pEns + 0.03;
-    r.why = `최근 12봉 동안 평소보다 크게 ${up ? "내려서" : "올라서"}(보통 흔들림의 ${Math.abs(z).toFixed(1)}배) 다음 봉은 반대로 ${up ? "상승" : "하락"} 예상. 과거 실제 시세 ${CAL.n}번에서 약 ${Math.round(CAL.p * 100)}% 맞았어요(동전 던지기 50%)`;
+  const n = k.length, ms = n > 1 ? k[n - 1].t - k[n - 2].t : 0, e = r.edge, sh = (v) => 0.5 + CAL.k * (v - 0.5);
+  r.pRaw = r.pEns; r.ciLoRaw = r.ciLo; r.ciHiRaw = r.ciHi; r.decisionRaw = r.decision; r.whyRaw = r.why;
+  r.tier = e ? e.tier : 0; r.hit = e ? edgeHit(ms, r.tier) : null;
+  if (e) {
+    r.pEns = e.p; r.ciLo = e.p - 0.03; r.ciHi = e.p + 0.03; r.decision = r.tier ? (e.p > 0.5 ? "up" : "down") : "flat";
+    r.why = r.tier ? `${r.tier === 2 ? "강한 신호" : "신호"} · 처음 보는 기간 ${r.hit.n.toLocaleString("ko-KR")}번 중 ${pct(r.hit.p)} 적중` : "뚜렷한 신호 없음 · 상승·하락 반반에 가까움";
   } else {
     r.decision = "flat"; r.pEns = sh(r.pRaw); r.ciLo = sh(r.ciLoRaw); r.ciHi = sh(r.ciHiRaw);
-    r.why = "상승·하락을 가를 근거가 없어요. 이런 상태의 예측은 과거 실제 시세에서 동전 던지기(50%)와 차이가 없었어요";
+    r.why = ms > 3600000 ? "4시간봉 이상은 방향 예측력 없음(과거 시험 약 50%) · 5분·30분·1시간봉에서만 신호 제공" : "이어진 봉 100개가 모이면 판단 시작";
   }
   r.signal = r.decision !== "flat"; r.calibrated = true;
   return r;
@@ -505,7 +505,7 @@ function addPrediction(sym, res, C) {
   const f = res.forming; if (!f) return; const a = accAll();
   if (a.some((e) => e.s === sym && e.tf === res.tf && e.t === f.t)) return;
   const b = res.mc.band[0];
-  a.push({ s: sym, tf: res.tf, t: f.t, p: +res.pEns.toFixed(4), o: f.o, cur: res.mc.cur, q05: b[0], q25: b[1], med: b[2], q75: b[3], q95: b[4], dec: res.decision, v: 2, at: Date.now() });
+  a.push({ s: sym, tf: res.tf, t: f.t, p: +res.pEns.toFixed(4), o: f.o, cur: res.mc.cur, q05: b[0], q25: b[1], med: b[2], q75: b[3], q95: b[4], dec: res.decision, v: 3, at: Date.now() });
   accSave(a); renderAcc();
 }
 function resolveAcc() {
@@ -634,7 +634,7 @@ function fair(C) {
   const res = C.res, f = C.k[C.k.length - 1]; if (!res || !f) return null;
   const end = nextOpen(f.t), rem = Math.max(0, (end - Date.now()) / (end - f.t));
   if (C.mode !== "live") return { p: res.pEns, rem: 1, x: 0, ms: 0 };
-  return { p: Q.fairValue(res.pEns, res.sigNext, f.o, f.c, Math.min(1, rem)), rem, x: Math.log(f.c / f.o) * 1e4, ms: end - Date.now() };
+  return { p: Q.fairValue(res.pEns, res.edge ? res.edge.sig : res.sigNext, f.o, f.c, Math.min(1, rem)), rem, x: Math.log(f.c / f.o) * 1e4, ms: end - Date.now() };
 }
 function renderCoins() {
   const list = watchList(); const P = paper();
@@ -674,7 +674,7 @@ function renderReport() {
   const vWhy = esc(res.why || "");
   $("verdict").className = "verdict " + res.decision;
   $("verdict").innerHTML = `지금 판단: <span class="${res.decision === "up" ? "up" : res.decision === "down" ? "down" : "warn"}">${res.decision === "up" ? "상승" : res.decision === "down" ? "하락" : "관망"}</span> — ${vWhy}<small>상승 ${(p * 100).toFixed(1)}% · 하락 ${(100 - p * 100).toFixed(1)}% · 투자 권유가 아니에요</small>${magLine(res, f)}`;
-  $("decision").innerHTML = `<span class="muted">보정 전 모델 판단: ${res.decisionRaw === "up" ? "상승" : res.decisionRaw === "down" ? "하락" : "관망"} · 원래 확률 ${pct(res.pRaw != null ? res.pRaw : p)} → 보정 ${pct(p)}</span><div class="dim" style="font-size:11px;margin-top:3px">종합 교차검증 ${e.n}봉: 적중률 ${pct(e.hit)} · 브라이어 ${e.brier.toFixed(4)} (기본률 ${isFinite(e.brBase) ? e.brBase.toFixed(4) : "—"} · 차이 z ${isFinite(e.dm) ? e.dm.toFixed(2) : "—"}) · 12봉 쏠림 ${isFinite(res.mom12z) ? res.mom12z.toFixed(2) : "—"} (±${CAL.z} 넘으면 되돌림 신호) · 과거 검증: 예전 방향 판단 ${CAL.nOld}번 중 ${Math.round(CAL.hitOld * 100)}%, 되돌림 신호 ${CAL.n}번 중 ${Math.round(CAL.p * 100)}%</div>`;
+  $("decision").innerHTML = `<span class="muted">참고용 7개 모델: ${res.decisionRaw === "up" ? "상승" : res.decisionRaw === "down" ? "하락" : "관망"} · 모델 평균 ${pct(res.pRaw != null ? res.pRaw : p)} → 최종 ${pct(p)}</span><div class="dim" style="font-size:11px;margin-top:3px">종합 교차검증 ${e.n}봉: 적중률 ${pct(e.hit)} · 브라이어 ${e.brier.toFixed(4)} (기본률 ${isFinite(e.brBase) ? e.brBase.toFixed(4) : "—"} · 차이 z ${isFinite(e.dm) ? e.dm.toFixed(2) : "—"}) · 최종 확률은 미리 학습한 방향 모델 값${res.hit ? ` (같은 등급 과거 적중 ${pct(res.hit.p)}, ${res.hit.n.toLocaleString("ko-KR")}번)` : ""}</div>`;
   const rows = Q.MODELS.map((M) => {
     const lp = res.live[M.id], mt = res.met[M.id], w = res.weights[M.id];
     return `<tr><td class="name">${M.name}</td><td class="${lp > 0.5 ? "up" : "down"}">${(lp * 100).toFixed(1)}%</td><td class="${mt.hit > 0.5 ? "up" : "down"}">${pct(mt.hit)}</td><td class="${mt.brier < 0.25 ? "up" : "muted"}">${mt.brier.toFixed(4)}</td><td>${pct(w, 0)}<span class="wbar" style="width:${Math.round(w * 60)}px"></span></td></tr>`;
@@ -694,7 +694,7 @@ function freshInfo(C) {
   if (age > bar * 2 + 120000) return { ok: false, why: `마지막 봉이 ${kstDate(last.t)} 한국시간이라 지금 시세가 아니에요` };
   return { ok: true, why: "" };
 }
-function sigTally() { let n = 0, k = 0; for (const e of accAll()) { if (e.v !== 2 || e.dec === "flat" || e.c === undefined || !(e.r >= 0)) continue; n++; if ((e.dec === "up") === (e.r === 1)) k++; } return { n, k }; }
+function sigTally() { let n = 0, k = 0; for (const e of accAll()) { if (e.v !== 3 || e.dec === "flat" || e.c === undefined || !(e.r >= 0)) continue; n++; if ((e.dec === "up") === (e.r === 1)) k++; } return { n, k }; }
 function renderHero() {
   const C = selC(), res = C && C.res; $("hCoin").textContent = base(ST.sel) + "/USDT";
   if (!res) { $("hTf").textContent = `${tfo().bar} · 계산 중…`; return; }
@@ -717,12 +717,12 @@ function renderHero() {
   $("hDir").className = "hv " + (d === "up" ? "up" : d === "down" ? "down" : "warn");
   $("hDir").textContent = d === "up" ? `▲ 상승 ${pc}%` : d === "down" ? `▼ 하락 ${pc}%` : "◆ 관망";
   $("hDirSub").textContent = res.why || "";
-  const hit = res.signal ? CAL.p : 0.5; $("hMeter").style.width = Math.max(0, Math.min(100, (hit - 0.4) / 0.3 * 100)) + "%";
-  $("hTrust").innerHTML = res.signal ? `<span class="up">검증된 신호</span> · 과거 약 ${Math.round(CAL.p * 100)}% 맞힘` : `<span class="warn">동전 던지기 수준</span> · 과거 약 50%`;
+  const hit = res.hit ? res.hit.p : 0.5; $("hMeter").style.width = Math.max(0, Math.min(100, (hit - 0.4) / 0.3 * 100)) + "%";
+  $("hTrust").innerHTML = res.signal ? `<span class="up">${res.tier === 2 ? "강한 신호" : "신호"}</span> · 과거 적중 ${pct(hit)}` : `<span class="warn">신호 없음</span> · 과거 적중 ${res.hit ? pct(hit) : "약 50%"}`;
   const L = sigTally();
-  $("hTrustSub").textContent = (res.signal ? `과거 실제 시세 ${CAL.n}번으로 확인했어요(처음 보는 코인 포함). 10번 중 4~5번은 틀릴 수 있어요.` : `이런 때의 예측은 과거 실제 시세에서 맞힌 비율이 50%와 같아서, 방향을 말하지 않아요.`) + " " + (L.n ? `이 기기 실시간 기록: 신호 ${L.n}번 중 ${L.k}번 맞음.` : "이 기기의 실시간 신호 성적은 봉이 마감될 때마다 여기에 쌓여요.");
+  $("hTrustSub").textContent = (res.hit ? `학습에 안 쓴 2026년 7~12월, 19개 코인 ${res.hit.n.toLocaleString("ko-KR")}번 기준.` : "방향 예측 대상이 아닌 봉.") + " " + (L.n ? `이 기기 실시간 신호: ${L.n}번 중 ${L.k}번 적중.` : "이 기기 실시간 신호 기록: 아직 없음.");
   $("hDo").innerHTML = d === "flat" ? "<b>관망</b> · 새로 사거나 팔지 말고 기다리기" : `모의 투자라면 <b class="${d === "up" ? "up" : "down"}">${d === "up" ? "상승(롱)" : "하락(숏)"}</b> 작게 연습, <b>손절은 꼭</b>`;
-  $("hRange").innerHTML = (d === "flat" ? "신호는 대략 10번에 1번 나와요. 나오면 이 칸이 바로 바뀌어요.<br>" : "") + (b ? `이번 봉 끝 가격은 <b>50%</b> 확률로 $${fmtPx(b[1])} ~ $${fmtPx(b[3])}, <b>90%</b> 확률로 $${fmtPx(b[0])} ~ $${fmtPx(b[4])} 사이예요. 이 가격 범위는 과거 실제 ${CAL.nBand.toLocaleString("ko-KR")}번에서 ${Math.round(CAL.band50 * 100)}%·${Math.round(CAL.band90 * 100)}% 들어맞았어요.` : "");
+  $("hRange").innerHTML = (d === "flat" && res.edge ? "신호 빈도: 약 10봉에 1번<br>" : "") + (b ? `이번 봉 끝 가격은 <b>50%</b> 확률로 $${fmtPx(b[1])} ~ $${fmtPx(b[3])}, <b>90%</b> 확률로 $${fmtPx(b[0])} ~ $${fmtPx(b[4])} 사이예요. 이 가격 범위는 과거 실제 ${CAL.nBand.toLocaleString("ko-KR")}번에서 ${Math.round(CAL.band50 * 100)}%·${Math.round(CAL.band90 * 100)}% 들어맞았어요.` : "");
 }
 function setView(v) {
   document.body.classList.toggle("easy", v !== "pro");
@@ -787,7 +787,9 @@ function renderKalshi() {
 function renderFair() {
   const C = selC(), fv = fair(C); if (!fv) return;
   $("fvP").textContent = (fv.p * 100).toFixed(1) + "%"; $("fvP").className = "n " + (fv.p > 0.5 ? "up" : "down");
-  const f = C.k[C.k.length - 1];
+  const f = C.k[C.k.length - 1], on = C.mode === "live" && freshInfo(C).ok, up = fv.p > 0.5, T = C.res.edge && Q.EDGE[tfMs()] && Q.EDGE[tfMs()].test;
+  const j = Math.min(5, Math.floor((1 - fv.rem) * 6 + 1e-6)), mid = T && j > 0 ? T["mid" + j] : 0;
+  $("hLive").innerHTML = on ? `지금 가격 기준 마감 확률 <b class="${up ? "up" : "down"}">${up ? "상승" : "하락"} ${pct(Math.max(fv.p, 1 - fv.p))}</b>${mid ? ` · 이 시점 전체 평균 적중 ${pct(mid, 0)}` : ""}` : "";
   $("fvSub").textContent = C.mode !== "live" ? "실시간 시세에서만 움직여요" : `봉 시작가 ${fmtPx(f.o)} → 지금 ${fmtPx(f.c)} (${sgn(fv.x, 1)}bp) · 남은 시간 ${fmtRem(fv.ms)}`;
   renderKalshi();
 }
@@ -1280,7 +1282,7 @@ function aiSignal(s, A) {
   let d = Math.abs(score) >= thr ? Math.sign(score) : 0;
   const parts = [`모델 상승 ${pct(p)}`, `군집 상승 ${pct(ps)}${agree ? "" : "(모델과 엇갈림)"}`, `지금 가격 반영 ${pct(pf)}`, `과거 적중 ${pct(E.hit, 0)}`, `시장 ${REG[reg].n}`, `흔들림 ±${(res.sigNext / 100).toFixed(2)}%`];
   let why = parts.join(" · ");
-  if (res.signal) { d = res.decision === "up" ? 1 : -1; score = d * Math.max(thr, Math.abs(res.pEns - 0.5)); why = `검증된 되돌림 신호(과거 약 ${Math.round(CAL.p * 100)}% 적중) · ` + why; }
+  if (res.signal) { d = res.decision === "up" ? 1 : -1; score = d * Math.max(thr, Math.abs(res.pEns - 0.5)); why = `검증된 ${res.tier === 2 ? "강한 " : ""}신호(과거 ${pct(res.hit.p)} 적중) · ` + why; }
   else if (d && A.valid) { d = 0; why = "검증된 신호가 없어 쉬어요 · " + why; }
   else if (!d) why = `50%와 차이가 작아요(기준 ${(thr * 100).toFixed(1)}%p) · ` + why;
   else why = "검증 안 된 모델 신호예요(과거 동전 던지기 수준) · " + why;
@@ -1315,7 +1317,7 @@ async function fetchBook(s) {
 function aiGuard(P, A, g, L) {
   const side = g.d || Math.sign(g.score) || 1;
   // 앞으로의 방향 확률만 쓴다. 봉 안 실시간 확률(g.pf)은 이미 움직인 가격이 섞여 있어 추세로 쓰면 엣지가 부풀어요.
-  const pUp = g.res.signal ? (g.res.decision === "up" ? CAL.p : 1 - CAL.p) : g.res.pEns;
+  const pUp = g.res.signal ? (g.res.decision === "up" ? g.res.hit.p : 1 - g.res.hit.p) : g.res.pEns;
   const G = Q.gate(pUp, g.sig * 1e4, side, L.tp, L.stop, FEE), rf = Math.min(A.rCap, Math.max(0, G.kelly) / 4);
   G.side = side; G.rf = rf; G.margin = Math.min(L.margin, rf * equity(P) / (L.lev * (L.stop + 2 * FEE)));
   G.veto = G.edge < A.edge ? `엣지 ${sgn(G.edge * 100, 1)}%p가 기준 ${(A.edge * 100).toFixed(1)}%p보다 작아요 (이길 확률 ${pct(G.q)} · 본전 ${pct(G.q0)})`

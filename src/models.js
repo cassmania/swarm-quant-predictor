@@ -325,6 +325,45 @@ const Q = (() => {
   }
   function bmaWeights(lls, tau) { const mx = Math.max(...lls); const w = lls.map((l) => Math.exp(tau * (l - mx))); const s = w.reduce((a, b) => a + b); return w.map((v) => v / s); }
 
+  /* ---------- 미리 학습한 방향 모델 (러스트 core/src/edge.rs 와 같은 식, 학습: core/examples/train.rs) ---------- */
+  const EDGE = typeof EDGE_MODEL !== "undefined" ? EDGE_MODEL : typeof require !== "undefined" ? require("./edge_model.json") : {};
+  const EW = 100, ENF = 28;
+  function edgeFeat(k) { // k = 마감한 봉 EW개
+    const n = EW - 1, f = new Array(ENF).fill(0), r = (i, m) => Math.log(k[i].c / k[i - m].c);
+    const sd = (m) => { let s = 0; for (let i = n + 1 - m; i <= n; i++) { const x = r(i, 1); s += x * x; } return Math.max(Math.sqrt(s / m), 1e-7); };
+    const s48 = sd(48), s12 = sd(12);
+    for (let j = 0; j < 6; j++) f[j] = r(n - j, 1) / s48;
+    [3, 6, 12, 24, 48, 96].forEach((m, q) => (f[6 + q] = r(n, m) / (s48 * Math.sqrt(m))));
+    for (let j = 0; j < 2; j++) {
+      const b = k[n - j], rg = Math.max(b.h - b.l, b.c * 1e-9);
+      f[12 + 3 * j] = (b.c - b.o) / rg; f[13 + 3 * j] = (b.h - Math.max(b.o, b.c)) / rg; f[14 + 3 * j] = (Math.min(b.o, b.c) - b.l) / rg;
+    }
+    f[18] = Math.min(Math.log(k[n].h / k[n].l) / s48, 20);
+    let g = 0, l = 0; for (let i = n - 13; i <= n; i++) { const d = k[i].c - k[i - 1].c; if (d > 0) g += d; else l -= d; }
+    f[19] = g + l > 0 ? g / (g + l) - 0.5 : 0;
+    let m20 = 0; for (let j = 0; j < 20; j++) m20 += k[n - j].c; m20 /= 20;
+    let v20 = 0; for (let j = 0; j < 20; j++) v20 += (k[n - j].c - m20) ** 2;
+    f[20] = (k[n].c - m20) / Math.max(Math.sqrt(v20 / 20), k[n].c * 1e-9);
+    [48, 96].forEach((m, q) => { let hi = -Infinity, lo = Infinity; for (let j = 0; j < m; j++) { hi = Math.max(hi, k[n - j].h); lo = Math.min(lo, k[n - j].l); } f[21 + q] = (k[n].c - lo) / Math.max(hi - lo, 1e-12) - 0.5; });
+    f[23] = Math.log(s12 / s48);
+    const mv = (m) => { let s = 0; for (let j = 0; j < m; j++) s += k[n - j].v; return s / m; }, v48 = Math.max(mv(48), 1e-12);
+    f[24] = Math.log(Math.max(k[n].v / v48, 0.01)); f[25] = Math.log(Math.max(mv(6) / v48, 0.01));
+    f[26] = f[0] * Math.max(f[24], 0); f[27] = Math.log(sd(96));
+    return { x: f.map((v) => Math.fround(Number.isFinite(v) ? clamp(v, -20, 20) : 0)), sd: s48 };
+  }
+  // 마감한 봉들 → 다음 봉이 오를 확률. 학습한 봉 단위(5분·30분·1시간)가 아니거나 봉이 비면 null
+  function edgePredict(K) {
+    if (K.length < EW) return null;
+    const k = K.slice(-EW), ms = k[EW - 1].t - k[EW - 2].t, M = EDGE[ms];
+    if (!M || k[EW - 1].t - k[0].t !== ms * (EW - 1)) return null;
+    const { x, sd } = edgeFeat(k), d = M.depth, nl = 1 << d;
+    let s = M.bias, l = M.w[ENF];
+    for (let t = 0; t < M.leaf.length / nl; t++) { let q = 0; for (let j = 0; j < d; j++) { const o = 2 * (t * d + j); if (x[M.split[o]] > Math.fround(M.split[o + 1])) q |= 1 << j; } s += M.leaf[t * nl + q]; }
+    for (let j = 0; j < ENF; j++) l += M.w[j] * clamp((x[j] - M.mu[j]) / M.sd[j], -4, 4);
+    const z = (s + l) / 2, a = Math.abs(z);
+    return { p: sigmoid(z), tier: a >= M.t2 ? 2 : a >= M.t1 ? 1 : 0, sig: sd * 1e4 };
+  }
+
   function analyze(candles, opt = {}) {
     const t0 = performance.now(); const log = [];
     const Nagents = opt.agents || 2000, rounds = opt.rounds || 30, Npaths = opt.paths || 3000, H = opt.horizon || 24, seed = opt.seed || 12345;
@@ -420,7 +459,7 @@ const Q = (() => {
     const gfc = garchForecast(P.gar, F.gar.sig[m] ** 2, H);
     log.push(["report", `종합 상승 확률 ${pEns.toFixed(3)} (90% ${ciLo.toFixed(3)}–${ciHi.toFixed(3)}) · 판단 ${decision === "up" ? "상승 우위" : decision === "down" ? "하락 우위" : "관망"} · ${(performance.now() - t0).toFixed(0)}ms`]);
     return {
-      D, P, F, m, T, nTr, cal, met, weights: Object.fromEntries(MODELS.map((M, q) => [M.id, W[q]])), live, pEns, ciLo, ciHi, decision, why,
+      edge: edgePredict(candles), D, P, F, m, T, nTr, cal, met, weights: Object.fromEntries(MODELS.map((M, q) => [M.id, W[q]])), live, pEns, ciLo, ciHi, decision, why,
       mc, swarm: { S, run: sw, sig: sg, pSwarm }, regimeNow, regimePred: pk0, gfc, log, ms: performance.now() - t0, sigNext: F.gar.sig[m],
     };
   }
@@ -467,6 +506,6 @@ const Q = (() => {
     return out;
   }
 
-  return { Phi, PhiInv, sigmoid, logit, clamp, mean, variance, quantile, rng, gauss, analyze, fairValue, gate, bookSum, demoCandles, PERSONAS, MODELS, ema, rsi, metrics, kalmanFit, kalmanRun, garchFit, garchRun, hmmFit, hmmRun, bayesFit, bayesRun };
+  return { EDGE, edgePredict, Phi, PhiInv, sigmoid, logit, clamp, mean, variance, quantile, rng, gauss, analyze, fairValue, gate, bookSum, demoCandles, PERSONAS, MODELS, ema, rsi, metrics, kalmanFit, kalmanRun, garchFit, garchRun, hmmFit, hmmRun, bayesFit, bayesRun };
 })();
 if (typeof module !== "undefined") module.exports = Q;

@@ -1,6 +1,7 @@
 //! 군집 퀀트 예측기 핵심 계산 (Rust).
 //! engine: 예측 모델 계산 · data: 공개 시세 불러오기 · store: 기록 저장
 pub mod data;
+pub mod edge;
 pub mod engine;
 pub mod live;
 pub mod store;
